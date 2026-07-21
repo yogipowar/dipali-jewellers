@@ -1,0 +1,52 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.default {
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+}
+
+.supplier {
+  background: var(--color-supplier-bg);
+  color: var(--color-supplier);
+}
+
+.karagir {
+  background: var(--color-karagir-bg);
+  color: var(--color-karagir);
+}
+
+.customer {
+  background: var(--color-customer-bg);
+  color: var(--color-customer);
+}
+
+.success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.primary {
+  background: var(--color-primary-muted);
+  color: var(--color-primary-dark);
+}
