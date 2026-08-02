@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { AccountsProvider } from './context/AccountsContext';
+import { PurchaseProvider } from './context/PurchaseContext';
 import './styles/global.css';
 
 // Restore path after GitHub Pages 404.html redirect
@@ -21,7 +22,9 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter basename="/dipali-jewellers">
       <AuthProvider>
         <AccountsProvider>
-          <App />
+          <PurchaseProvider>
+            <App />
+          </PurchaseProvider>
         </AccountsProvider>
       </AuthProvider>
     </BrowserRouter>

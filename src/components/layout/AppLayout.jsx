@@ -10,7 +10,8 @@ const pageMeta = {
   '/accounts/create': { title: 'Create Account', subtitle: 'Add a new supplier, karagir, or customer' },
   '/inventory': { title: 'Inventory', subtitle: 'Coming soon' },
   '/sales': { title: 'Sales', subtitle: 'Coming soon' },
-  '/purchase': { title: 'Purchase', subtitle: 'Coming soon' },
+  '/purchase': { title: 'Purchase', subtitle: 'Manage purchase bills and item entries' },
+  '/purchase/create': { title: 'Create Purchase', subtitle: 'Add a new purchase bill with items' },
   '/karigar': { title: 'Karigar Management', subtitle: 'Coming soon' },
   '/customers': { title: 'Customers', subtitle: 'Coming soon' },
   '/suppliers': { title: 'Suppliers', subtitle: 'Coming soon' },
@@ -25,6 +26,12 @@ function resolveMeta(pathname) {
   }
   if (pathname.startsWith('/accounts/')) {
     return { title: 'Account Details', subtitle: 'View complete account information' };
+  }
+  if (pathname.startsWith('/purchase/') && pathname.endsWith('/edit')) {
+    return { title: 'Edit Purchase', subtitle: 'Update purchase bill and items' };
+  }
+  if (pathname.startsWith('/purchase/')) {
+    return { title: 'Purchase Details', subtitle: 'View purchase bill and item details' };
   }
   return { title: 'Dipali Jewellers', subtitle: '' };
 }

@@ -7,6 +7,10 @@ import Accounts from '../pages/Accounts';
 import CreateAccount from '../pages/CreateAccount';
 import EditAccount from '../pages/EditAccount';
 import AccountDetails from '../pages/AccountDetails';
+import Purchases from '../pages/Purchases';
+import CreatePurchase from '../pages/CreatePurchase';
+import EditPurchase from '../pages/EditPurchase';
+import PurchaseDetails from '../pages/PurchaseDetails';
 import PlaceholderPage from '../pages/PlaceholderPage';
 
 export default function AppRoutes() {
@@ -24,7 +28,10 @@ export default function AppRoutes() {
           <Route path="/accounts/:id/edit" element={<EditAccount />} />
           <Route path="/inventory" element={<PlaceholderPage title="Inventory" />} />
           <Route path="/sales" element={<PlaceholderPage title="Sales" />} />
-          <Route path="/purchase" element={<PlaceholderPage title="Purchase" />} />
+          <Route path="/purchase" element={<Purchases />} />
+          <Route path="/purchase/create" element={<CreatePurchase />} />
+          <Route path="/purchase/:id" element={<PurchaseDetails />} />
+          <Route path="/purchase/:id/edit" element={<EditPurchase />} />
           <Route path="/karigar" element={<PlaceholderPage title="Karigar Management" />} />
           <Route path="/customers" element={<PlaceholderPage title="Customers" />} />
           <Route path="/suppliers" element={<PlaceholderPage title="Suppliers" />} />
