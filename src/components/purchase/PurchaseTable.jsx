@@ -84,7 +84,7 @@ export default function PurchaseTable({
             <tr>
               <th>Purchase No</th>
               <th>Date</th>
-              <th>Supplier</th>
+              <th>Party</th>
               <th>Items</th>
               <th>Total Fine</th>
               <th>Amount</th>
@@ -105,9 +105,18 @@ export default function PurchaseTable({
                   </div>
                 </td>
                 <td>{formatDate(purchase.purchaseDate)}</td>
-                <td>{purchase.supplierName || '—'}</td>
+                <td>
+                  <div className={styles.nameCell}>
+                    <span className={styles.name}>
+                      {purchase.partyName || purchase.supplierName || '—'}
+                    </span>
+                    <span className={styles.meta}>
+                      {purchase.partyType === 'customer' ? 'Customer' : 'Supplier'}
+                    </span>
+                  </div>
+                </td>
                 <td>{purchase.totals?.itemCount ?? purchase.items?.length ?? 0}</td>
-                <td>{(purchase.totals?.totalFine ?? 0).toFixed(3)} g</td>
+                <td>{(purchase.totals?.totalFine ?? 0).toFixed(3)}</td>
                 <td>{formatCurrency(purchase.totals?.totalAmount)}</td>
                 <td>
                   <Badge variant={purchase.status === 'completed' ? 'success' : 'warning'}>
@@ -134,7 +143,10 @@ export default function PurchaseTable({
             <div className={styles.cardHeader}>
               <div>
                 <div className={styles.name}>{purchase.purchaseNo}</div>
-                <div className={styles.meta}>{purchase.supplierName}</div>
+                <div className={styles.meta}>
+                  {purchase.partyType === 'customer' ? 'Customer' : 'Supplier'}:{' '}
+                  {purchase.partyName || purchase.supplierName || '—'}
+                </div>
               </div>
               <Badge variant={purchase.status === 'completed' ? 'success' : 'warning'}>
                 {PURCHASE_STATUS_LABELS[purchase.status] || capitalize(purchase.status)}
@@ -152,7 +164,7 @@ export default function PurchaseTable({
               <div>
                 <div className={styles.metaLabel}>Total Fine</div>
                 <div className={styles.metaValue}>
-                  {(purchase.totals?.totalFine ?? 0).toFixed(3)} g
+                  {(purchase.totals?.totalFine ?? 0).toFixed(3)}
                 </div>
               </div>
               <div>

@@ -14,13 +14,19 @@
   grid-column: 1 / -1;
 }
 
+.itemsCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .itemsHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .itemsTitle {
@@ -37,7 +43,7 @@
 .itemsList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
 .itemsError {
@@ -47,12 +53,15 @@
 }
 
 .totals {
+  position: sticky;
+  bottom: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .totalCard {
@@ -82,10 +91,19 @@
   border-top: 1px solid var(--color-border);
 }
 
-@media (max-width: 900px) {
-  .totals {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.itemActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.itemsError {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-3);
 }
 
 @media (max-width: 640px) {
@@ -93,15 +111,13 @@
     grid-template-columns: 1fr;
   }
 
-  .totals {
-    grid-template-columns: 1fr;
-  }
-
-  .actions {
+  .actions,
+  .itemActions {
     flex-direction: column-reverse;
   }
 
-  .actions > * {
+  .actions > *,
+  .itemActions > * {
     width: 100%;
   }
 }

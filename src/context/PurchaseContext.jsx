@@ -84,6 +84,7 @@ export function PurchaseProvider({ children }) {
         return (
           purchase.purchaseNo?.toLowerCase().includes(query) ||
           purchase.supplierName?.toLowerCase().includes(query) ||
+          purchase.partyName?.toLowerCase().includes(query) ||
           itemMatch
         );
       });

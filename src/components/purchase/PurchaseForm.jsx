@@ -1,32 +1,52 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
 import Card from '../ui/Card';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import PurchaseItemForm from './PurchaseItemForm';
+import PurchaseItemsGrid from './PurchaseItemsGrid';
+import PurchaseSummaryBar from './PurchaseSummaryBar';
+import PurchaseActionBar from './PurchaseActionBar';
+import PurchaseActionDrawer from './PurchaseActionDrawer';
+import ReceiptDrawer from './drawers/ReceiptDrawer';
+import PaymentDrawer from './drawers/PaymentDrawer';
+import AdjustDrawer from './drawers/AdjustDrawer';
+import { MetalReceiptDrawer, MetalPaidDrawer } from './drawers/MetalTxnDrawers';
+import { GoldBhavDrawer, SilverBhavDrawer } from './drawers/BhavDrawers';
+import OrnamentDrawer from './drawers/OrnamentDrawer';
+import NarrationDrawer from './drawers/NarrationDrawer';
 import { useAccounts } from '../../context/AccountsContext';
 import {
   ACCOUNT_TYPES,
   getAccountDisplayName,
 } from '../../constants/accountConstants';
 import {
+  PARTY_TYPE_OPTIONS,
+  PARTY_TYPES,
+  PURCHASE_ACTIONS,
   PURCHASE_STATUS,
   PURCHASE_STATUS_LABELS,
   createEmptyPurchase,
+  createEmptyPurchaseActions,
   createEmptyPurchaseItem,
+  normalizePurchase,
 } from '../../constants/purchaseConstants';
 import {
+  recalculatePurchaseItem,
   validatePurchaseForm,
+  validatePurchaseItem,
   withPurchaseTotals,
 } from '../../utils/purchaseCalculations';
-import { formatCurrency, formatGrams } from '../../utils/formatters';
 import styles from './PurchaseForm.module.css';
 
 const statusOptions = Object.entries(PURCHASE_STATUS_LABELS).map(([value, label]) => ({
   value,
   label,
 }));
+
+const DRAWER_TITLES = Object.fromEntries(
+  PURCHASE_ACTIONS.map((action) => [action.id, action.label])
+);
 
 export default function PurchaseForm({
   initialData,
@@ -37,73 +57,146 @@ export default function PurchaseForm({
 }) {
   const { accounts } = useAccounts();
   const [formData, setFormData] = useState(() =>
-    withPurchaseTotals(initialData || createEmptyPurchase())
+    withPurchaseTotals(normalizePurchase(initialData || createEmptyPurchase()))
   );
+  const [draftItem, setDraftItem] = useState(() =>
+    recalculatePurchaseItem(createEmptyPurchaseItem())
+  );
+  const [editingItemId, setEditingItemId] = useState(null);
   const [errors, setErrors] = useState({});
+  const [draftErrors, setDraftErrors] = useState({});
+  const [activeDrawer, setActiveDrawer] = useState(null);
 
   useEffect(() => {
     if (initialData) {
-      setFormData(withPurchaseTotals(initialData));
+      const next = withPurchaseTotals(normalizePurchase(initialData));
+      setFormData(next);
+      setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+      setEditingItemId(null);
     }
   }, [initialData]);
 
-  const supplierOptions = useMemo(
-    () =>
-      accounts
-        .filter((account) => account.accountType === ACCOUNT_TYPES.SUPPLIER)
-        .map((account) => ({
-          value: String(account.id),
-          label: getAccountDisplayName(account),
-        })),
-    [accounts]
-  );
+  const partyType = formData.partyType || PARTY_TYPES.SUPPLIER;
+
+  const partyOptions = useMemo(() => {
+    const type =
+      partyType === PARTY_TYPES.CUSTOMER
+        ? ACCOUNT_TYPES.CUSTOMER
+        : ACCOUNT_TYPES.SUPPLIER;
+
+    return accounts
+      .filter((account) => account.accountType === type)
+      .map((account) => ({
+        value: String(account.id),
+        label: getAccountDisplayName(account),
+      }));
+  }, [accounts, partyType]);
 
   const updateHeader = (field, value) => {
     setFormData((prev) => {
       const next = { ...prev, [field]: value };
-      if (field === 'supplierId') {
-        const supplier = accounts.find((account) => String(account.id) === String(value));
-        next.supplierName = supplier ? getAccountDisplayName(supplier) : '';
+
+      if (field === 'partyType') {
+        next.partyId = '';
+        next.partyName = '';
+        next.supplierId = '';
+        next.supplierName = '';
       }
-      return next;
+
+      if (field === 'partyId') {
+        const party = accounts.find((account) => String(account.id) === String(value));
+        const name = party ? getAccountDisplayName(party) : '';
+        next.partyName = name;
+        next.supplierId = value;
+        next.supplierName = name;
+      }
+
+      return withPurchaseTotals(next);
     });
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setErrors((prev) => ({
+      ...prev,
+      [field]: undefined,
+      partyId: field === 'partyType' ? undefined : prev.partyId,
+    }));
   };
 
-  const updateItem = (index, item) => {
+  const updateActions = (updater) => {
     setFormData((prev) => {
-      const items = [...prev.items];
-      items[index] = item;
+      const actions = createEmptyPurchaseActions(prev.actions || {});
+      const nextActions = typeof updater === 'function' ? updater(actions) : updater;
+      return withPurchaseTotals({ ...prev, actions: nextActions });
+    });
+  };
+
+  const handleAddOrUpdateItem = () => {
+    const validation = validatePurchaseItem(draftItem, 'draft');
+    setDraftErrors(validation.errors);
+    if (!validation.isValid) return;
+
+    const prepared = recalculatePurchaseItem(draftItem);
+
+    setFormData((prev) => {
+      let items;
+      if (editingItemId) {
+        items = prev.items.map((item) =>
+          item.id === editingItemId ? { ...prepared, id: editingItemId } : item
+        );
+      } else {
+        items = [...prev.items, prepared];
+      }
       return withPurchaseTotals({ ...prev, items });
     });
+
+    setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+    setEditingItemId(null);
+    setDraftErrors({});
+    setErrors((prev) => ({ ...prev, items: undefined }));
   };
 
-  const addItem = () => {
+  const handleSelectItem = (item) => {
+    setDraftItem(recalculatePurchaseItem({ ...item }));
+    setEditingItemId(item.id);
+    setDraftErrors({});
+  };
+
+  const handleDeleteItem = (itemId) => {
     setFormData((prev) =>
       withPurchaseTotals({
         ...prev,
-        items: [...prev.items, createEmptyPurchaseItem()],
+        items: prev.items.filter((item) => item.id !== itemId),
       })
     );
+    if (editingItemId === itemId) {
+      setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+      setEditingItemId(null);
+    }
   };
 
-  const removeItem = (index) => {
-    setFormData((prev) => {
-      if (prev.items.length <= 1) return prev;
-      const items = prev.items.filter((_, i) => i !== index);
-      return withPurchaseTotals({ ...prev, items });
-    });
+  const handleClearDraft = () => {
+    setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+    setEditingItemId(null);
+    setDraftErrors({});
   };
 
   const handleSubmit = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     const validation = validatePurchaseForm(formData);
     setErrors(validation.errors);
     if (!validation.isValid) return;
-
-    const payload = withPurchaseTotals(formData);
-    await onSubmit(payload);
+    await onSubmit(withPurchaseTotals(formData));
   };
+
+  const handleAction = (actionId) => {
+    if (actionId === 'printSave') {
+      handleSubmit();
+      return;
+    }
+    setActiveDrawer(actionId);
+  };
+
+  const closeDrawer = () => setActiveDrawer(null);
+  const partyLabel = partyType === PARTY_TYPES.CUSTOMER ? 'Customer' : 'Supplier';
+  const actions = createEmptyPurchaseActions(formData.actions || {});
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -125,14 +218,23 @@ export default function PurchaseForm({
             error={errors.purchaseDate}
           />
           <Select
-            label="Supplier"
-            name="supplierId"
-            options={supplierOptions}
-            value={formData.supplierId ? String(formData.supplierId) : ''}
-            onChange={(e) => updateHeader('supplierId', e.target.value)}
+            label="Party Type"
+            name="partyType"
+            options={PARTY_TYPE_OPTIONS}
+            value={partyType}
+            onChange={(e) => updateHeader('partyType', e.target.value)}
             required
-            placeholder="Select supplier"
-            error={errors.supplierId}
+            error={errors.partyType}
+          />
+          <Select
+            label={partyLabel}
+            name="partyId"
+            options={partyOptions}
+            value={formData.partyId ? String(formData.partyId) : ''}
+            onChange={(e) => updateHeader('partyId', e.target.value)}
+            required
+            placeholder={`Select ${partyLabel.toLowerCase()}`}
+            error={errors.partyId || errors.supplierId}
           />
           <Select
             label="Status"
@@ -154,54 +256,47 @@ export default function PurchaseForm({
         </div>
       </Card>
 
-      <Card padding="md">
-        <div className={styles.itemsHeader}>
-          <div>
-            <h3 className={styles.itemsTitle}>Purchase Items</h3>
-            <p className={styles.itemsSubtitle}>
-              Tag, weights, touch, wastage, fine, rate, and charges
-            </p>
-          </div>
-          <Button type="button" variant="outline" onClick={addItem}>
-            <Plus size={16} />
-            Add Item
+      <Card
+        title="Purchase Item Entry"
+        subtitle={
+          editingItemId
+            ? 'Editing selected table row — update then click Update Item'
+            : 'Fill fields and click Add Item to push into the table'
+        }
+      >
+        <PurchaseItemForm
+          index={0}
+          item={draftItem}
+          variant="editor"
+          onChange={setDraftItem}
+          errors={Object.fromEntries(
+            Object.entries(draftErrors).map(([key, value]) => [
+              key.replace(/^draft\./, 'items.0.'),
+              value,
+            ])
+          )}
+        />
+        <div className={styles.itemActions}>
+          {editingItemId && (
+            <Button type="button" variant="secondary" onClick={handleClearDraft}>
+              Clear / New
+            </Button>
+          )}
+          <Button type="button" onClick={handleAddOrUpdateItem}>
+            {editingItemId ? 'Update Item' : 'Add Item'}
           </Button>
         </div>
+      </Card>
 
+      <Card title="Submitted Items" subtitle="Click a row to edit in the form above">
         {errors.items && <p className={styles.itemsError}>{errors.items}</p>}
-
-        <div className={styles.itemsList}>
-          {formData.items.map((item, index) => (
-            <PurchaseItemForm
-              key={item.id}
-              index={index}
-              item={item}
-              onChange={(nextItem) => updateItem(index, nextItem)}
-              onRemove={() => removeItem(index)}
-              canRemove={formData.items.length > 1}
-              errors={errors}
-            />
-          ))}
-        </div>
-
-        <div className={styles.totals}>
-          <div className={styles.totalCard}>
-            <div className={styles.totalLabel}>Items</div>
-            <div className={styles.totalValue}>{formData.totals.itemCount}</div>
-          </div>
-          <div className={styles.totalCard}>
-            <div className={styles.totalLabel}>Total Gross</div>
-            <div className={styles.totalValue}>{formatGrams(formData.totals.totalGross)}</div>
-          </div>
-          <div className={styles.totalCard}>
-            <div className={styles.totalLabel}>Total Fine</div>
-            <div className={styles.totalValue}>{formData.totals.totalFine.toFixed(3)} g</div>
-          </div>
-          <div className={styles.totalCard}>
-            <div className={styles.totalLabel}>Bill Amount</div>
-            <div className={styles.totalValue}>{formatCurrency(formData.totals.totalAmount)}</div>
-          </div>
-        </div>
+        <PurchaseItemsGrid
+          items={formData.items}
+          selectedId={editingItemId}
+          onSelect={handleSelectItem}
+          onDelete={handleDeleteItem}
+        />
+        <PurchaseSummaryBar totals={formData.totals} />
       </Card>
 
       <div className={styles.actions}>
@@ -216,6 +311,123 @@ export default function PurchaseForm({
               : 'Save Purchase'}
         </Button>
       </div>
+
+      <PurchaseActionBar onAction={handleAction} />
+
+      <PurchaseActionDrawer
+        isOpen={Boolean(activeDrawer)}
+        title={DRAWER_TITLES[activeDrawer] || 'Action'}
+        onClose={closeDrawer}
+      >
+        {activeDrawer === 'receipt' && (
+          <ReceiptDrawer
+            entries={actions.receipts}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                receipts: [...prev.receipts, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'payment' && (
+          <PaymentDrawer
+            entries={actions.payments}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                payments: [...prev.payments, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'adjust' && (
+          <AdjustDrawer
+            entries={actions.adjusts}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                adjusts: [...prev.adjusts, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'metalReceipt' && (
+          <MetalReceiptDrawer
+            entries={actions.metalReceipts}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                metalReceipts: [...prev.metalReceipts, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'metalPaid' && (
+          <MetalPaidDrawer
+            entries={actions.metalPaids}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                metalPaids: [...prev.metalPaids, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'goldBhav' && (
+          <GoldBhavDrawer
+            value={actions.goldBhav}
+            onClose={closeDrawer}
+            onSave={(value) =>
+              updateActions((prev) => ({
+                ...prev,
+                goldBhav: value,
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'silverBhav' && (
+          <SilverBhavDrawer
+            value={actions.silverBhav}
+            onClose={closeDrawer}
+            onSave={(value) =>
+              updateActions((prev) => ({
+                ...prev,
+                silverBhav: value,
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'ornament' && (
+          <OrnamentDrawer
+            entries={actions.ornaments}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                ornaments: [...prev.ornaments, entry],
+              }))
+            }
+          />
+        )}
+        {activeDrawer === 'narration' && (
+          <NarrationDrawer
+            value={actions.narration}
+            onClose={closeDrawer}
+            onSave={(value) =>
+              updateActions((prev) => ({
+                ...prev,
+                narration: value,
+              }))
+            }
+          />
+        )}
+      </PurchaseActionDrawer>
     </form>
   );
 }
