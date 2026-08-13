@@ -1,6 +1,6 @@
 import {
-  FINE_9950,
   METAL_TYPES,
+  TIK_9950_FACTOR,
   WASTAGE_MODES,
 } from '../constants/purchaseConstants';
 
@@ -25,15 +25,11 @@ export function resolveWastagePercent(item) {
 }
 
 /**
- * Effective purity used for fine:
- * - Tik on → 99.50 (+ wastage %)
- * - Tik off → touch (+ wastage %)
+ * Base purity for fine: touch + wastage %
+ * (Tik 99.50 does not change purity — it adjusts fine after.)
  */
 export function calculateFinePurity(item) {
   const wastage = resolveWastagePercent(item);
-  if (item.isFine9950) {
-    return FINE_9950 + wastage;
-  }
   return toNumber(item.touch) + wastage;
 }
 
@@ -41,26 +37,28 @@ export function calculateTouchWastageTotal(item) {
   return calculateFinePurity(item);
 }
 
-/** Gold fine in grams: Net × FinePurity / 100 */
+/** When Tik 99.50 is on: updated fine = fine / 0.9950 only */
+export function applyTikFine(fine, item) {
+  if (!item?.isFine9950) return fine;
+  return fine / TIK_9950_FACTOR;
+}
+
+/** Gold fine in grams: Net × FinePurity / 100, then Tik if checked */
 export function calculateGoldFine(item) {
   const net = calculateNetWeight(item.grossWeight, item.lessWeight);
   const purity = calculateFinePurity(item);
-  return (net * purity) / 100;
+  const fine = (net * purity) / 100;
+  return applyTikFine(fine, item);
 }
 
 /**
- * Silver fine in kg: WeightKg × FinePurity / 100
- * FinePurity uses Tik 99.50 or touch (+ wastage % of kg weight when wastage in %).
+ * Silver fine in kg: WeightKg × (touch + wastage%) / 100, then Tik if checked
  */
 export function calculateSilverFine(item) {
   const weightKg = toNumber(item.weightKg);
-  let purity;
-  if (item.isFine9950) {
-    purity = FINE_9950 + toNumber(item.wastagePercent);
-  } else {
-    purity = toNumber(item.touch) + toNumber(item.wastagePercent);
-  }
-  return (weightKg * purity) / 100;
+  const purity = toNumber(item.touch) + toNumber(item.wastagePercent);
+  const fine = (weightKg * purity) / 100;
+  return applyTikFine(fine, item);
 }
 
 export function calculateFine(item) {
@@ -105,9 +103,7 @@ export function recalculatePurchaseItem(item) {
     touchWastageTotal = finePurity;
     fine = calculateGoldFine(item);
   } else if (metal === METAL_TYPES.SILVER) {
-    finePurity = item.isFine9950
-      ? FINE_9950 + toNumber(item.wastagePercent)
-      : toNumber(item.touch) + toNumber(item.wastagePercent);
+    finePurity = toNumber(item.touch) + toNumber(item.wastagePercent);
     touchWastageTotal = finePurity;
     fine = calculateSilverFine(item);
   } else {
@@ -184,6 +180,22 @@ export function calculateActionBalances(purchase) {
     const amount = toNumber(row.amount);
     return row.type === 'credit' ? sum - amount : sum + amount;
   }, 0);
+  const balAdjustTotal = (actions.balAdjusts || []).reduce((sum, row) => {
+    const amount = toNumber(row.amount);
+    return row.type === 'credit' ? sum - amount : sum + amount;
+  }, 0);
+  const commissionTotal = (actions.commissions || []).reduce(
+    (sum, row) => sum + toNumber(row.amount),
+    0
+  );
+  const transferAmount = (actions.transfers || []).reduce(
+    (sum, row) => sum + toNumber(row.amount),
+    0
+  );
+  const transferFine = (actions.transfers || []).reduce(
+    (sum, row) => sum + toNumber(row.fine),
+    0
+  );
   const ornamentTotal = (actions.ornaments || []).reduce(
     (sum, row) => sum + toNumber(row.amount),
     0
@@ -198,13 +210,33 @@ export function calculateActionBalances(purchase) {
     0
   );
 
+  const adjustmentFine = round(metalReceiptFine - metalPaidFine + transferFine, 3);
+  const adjustmentAmount = round(
+    adjustTotal + balAdjustTotal + commissionTotal + transferAmount,
+    2
+  );
+
+  // Receipt adds to bill amount; Payment reduces from net total
+  const billTotalAmount = round(billAmount + receiptTotal, 2);
+  const cashBalance = round(
+    billAmount + ornamentTotal + receiptTotal - paymentTotal + adjustmentAmount,
+    2
+  );
+  const metalFineBalance = round(itemFine + metalReceiptFine - metalPaidFine + transferFine, 3);
+
   return {
     goldBhav: toNumber(actions.goldBhav),
     silverBhav: toNumber(actions.silverBhav),
-    cashBalance: round(billAmount + ornamentTotal - receiptTotal + paymentTotal + adjustTotal, 2),
-    metalFineBalance: round(itemFine + metalReceiptFine - metalPaidFine, 3),
+    cashBalance,
+    metalFineBalance,
     receiptTotal: round(receiptTotal, 2),
     paymentTotal: round(paymentTotal, 2),
+    billTotalFine: round(itemFine, 3),
+    billTotalAmount,
+    adjustmentFine,
+    adjustmentAmount,
+    netFine: metalFineBalance,
+    netAmount: cashBalance,
   };
 }
 
@@ -239,6 +271,14 @@ export function withPurchaseTotals(purchase) {
     silverBhav: balances.silverBhav,
     cashBalance: balances.cashBalance,
     metalFineBalance: balances.metalFineBalance,
+    billTotalFine: balances.billTotalFine,
+    billTotalAmount: balances.billTotalAmount,
+    adjustmentFine: balances.adjustmentFine,
+    adjustmentAmount: balances.adjustmentAmount,
+    netFine: balances.netFine,
+    netAmount: balances.netAmount,
+    receiptTotal: balances.receiptTotal,
+    paymentTotal: balances.paymentTotal,
   };
   return next;
 }
@@ -272,7 +312,7 @@ export function validatePurchaseItem(item, prefix = 'draft') {
     if (Number(item.lessWeight) > Number(item.grossWeight || 0)) {
       errors[`${prefix}.lessWeight`] = 'Less weight cannot exceed gross weight';
     }
-    if (!item.isFine9950 && (item.touch === '' || item.touch === null || Number(item.touch) < 0)) {
+    if (item.touch === '' || item.touch === null || Number(item.touch) < 0) {
       errors[`${prefix}.touch`] = 'Touch is required';
     }
   }
@@ -281,7 +321,7 @@ export function validatePurchaseItem(item, prefix = 'draft') {
     if (item.weightKg === '' || item.weightKg === null || Number(item.weightKg) < 0) {
       errors[`${prefix}.weightKg`] = 'Enter silver weight in kg';
     }
-    if (!item.isFine9950 && (item.touch === '' || item.touch === null || Number(item.touch) < 0)) {
+    if (item.touch === '' || item.touch === null || Number(item.touch) < 0) {
       errors[`${prefix}.touch`] = 'Touch / purity is required';
     }
   }
@@ -292,8 +332,8 @@ export function validatePurchaseItem(item, prefix = 'draft') {
     }
   }
 
-  if (item.rate === '' || item.rate === null || Number(item.rate) < 0) {
-    errors[`${prefix}.rate`] = 'Rate is required';
+  if (item.rate !== '' && item.rate !== null && Number(item.rate) < 0) {
+    errors[`${prefix}.rate`] = 'Rate cannot be negative';
   }
   if (item.huidNumber && !/^[A-Z0-9]{6}$/i.test(item.huidNumber.trim())) {
     errors[`${prefix}.huidNumber`] = 'HUID should be 6 alphanumeric characters';

@@ -1,0 +1,146 @@
+.footer {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.actionsCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  align-content: start;
+}
+
+.actionBtn {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.actionBtn:hover,
+.actionBtnActive {
+  border-color: #7eb6d9;
+  background: #e8f4fb;
+}
+
+.mainCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ledgerWrap {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 180px;
+  background: var(--color-surface);
+}
+
+.ledger {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+
+.ledger th,
+.ledger td {
+  padding: 6px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.ledger th {
+  background: var(--color-surface-hover);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+}
+
+.ledger td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.negative {
+  color: var(--color-danger);
+}
+
+.empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.finalCalc {
+  display: grid;
+  grid-template-columns: 110px 1fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  max-width: 520px;
+  margin-left: auto;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  color: #8b4513;
+}
+
+.labelNet {
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.box {
+  min-height: 28px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .footer {
+    grid-template-columns: 1fr;
+  }
+
+  .actionsCol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .finalCalc {
+    margin-left: 0;
+    max-width: none;
+    grid-template-columns: 90px 1fr 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .finalCalc {
+    grid-template-columns: 90px 1fr 1fr;
+  }
+
+  .hideMobile {
+    display: none;
+  }
+}

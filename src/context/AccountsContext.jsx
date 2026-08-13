@@ -1,11 +1,11 @@
 import { createContext, useContext, useMemo, useState, useCallback } from 'react';
 import { mockAccounts } from '../data/mockAccounts';
-import { getAccountDisplayName } from '../constants/accountConstants';
+import { getAccountDisplayName, normalizeAccount } from '../constants/accountConstants';
 
 const AccountsContext = createContext(null);
 
 export function AccountsProvider({ children }) {
-  const [accounts, setAccounts] = useState(mockAccounts);
+  const [accounts, setAccounts] = useState(() => mockAccounts.map(normalizeAccount));
   const [isLoading, setIsLoading] = useState(false);
 
   const simulateDelay = () => new Promise((resolve) => setTimeout(resolve, 400));
@@ -19,13 +19,13 @@ export function AccountsProvider({ children }) {
     setIsLoading(true);
     await simulateDelay();
 
-    const newAccount = {
+    const newAccount = normalizeAccount({
       ...accountData,
       id: Date.now(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       status: accountData.accountDetails?.accountStatus || accountData.status || 'active',
-    };
+    });
 
     setAccounts((prev) => [newAccount, ...prev]);
     setIsLoading(false);
@@ -40,13 +40,13 @@ export function AccountsProvider({ children }) {
     setAccounts((prev) =>
       prev.map((account) => {
         if (String(account.id) !== String(id)) return account;
-        updated = {
+        updated = normalizeAccount({
           ...account,
           ...accountData,
           id: account.id,
           updatedAt: new Date().toISOString(),
           status: accountData.accountDetails?.accountStatus || accountData.status || account.status,
-        };
+        });
         return updated;
       })
     );

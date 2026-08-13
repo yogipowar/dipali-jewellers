@@ -37,11 +37,27 @@ export default function PersonalDetailsTab({ values, onChange, errors = {} }) {
         error={errors['personalDetails.mobileNumber']}
       />
       <Input
-        label="Alternate Mobile Number"
+        label="UPI Number / ID"
+        name="upiNumber"
+        value={values.upiNumber || ''}
+        onChange={handleChange('upiNumber')}
+        placeholder="e.g. name@upi or mobile"
+        error={errors['personalDetails.upiNumber']}
+      />
+      <Input
+        label="Alternative Number"
         name="alternateMobile"
         value={values.alternateMobile || ''}
         onChange={handleChange('alternateMobile')}
+        placeholder="10-digit mobile"
         error={errors['personalDetails.alternateMobile']}
+      />
+      <Input
+        label="Alternative Contact Name"
+        name="alternatePersonName"
+        value={values.alternatePersonName || ''}
+        onChange={handleChange('alternatePersonName')}
+        placeholder="Person name for alternative number"
       />
       <Input
         label="Email Address"
@@ -66,10 +82,18 @@ export default function PersonalDetailsTab({ values, onChange, errors = {} }) {
         onChange={handleChange('gender')}
       />
       <Input
-        label="Address"
-        name="address"
-        value={values.address || ''}
-        onChange={handleChange('address')}
+        label="Temporary Address"
+        name="temporaryAddress"
+        value={values.temporaryAddress || ''}
+        onChange={handleChange('temporaryAddress')}
+        multiline
+        className={styles.full}
+      />
+      <Input
+        label="Permanent Address"
+        name="permanentAddress"
+        value={values.permanentAddress || ''}
+        onChange={handleChange('permanentAddress')}
         multiline
         className={styles.full}
       />

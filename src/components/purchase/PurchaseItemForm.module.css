@@ -9,6 +9,14 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
 }
 
+.editorCard {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
 .itemHeader {
   display: flex;
   align-items: center;
@@ -76,14 +84,56 @@
   gap: var(--space-3);
 }
 
+.editorCard .itemBody {
+  padding: 0;
+  gap: 6px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-3);
 }
 
+.editorGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 6px 8px;
+  align-items: end;
+}
+
+.editorGrid :global(label) {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.editorGrid :global(input),
+.editorGrid :global(select),
+.editorGrid :global(textarea) {
+  height: 32px;
+  font-size: 12px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.editorGrid :global(textarea) {
+  height: auto;
+  min-height: 56px;
+  padding: 6px 8px;
+}
+
+.editorGrid :global([class*='errorText']),
+.editorGrid :global([class*='helper']) {
+  font-size: 10px;
+}
+
 .full {
   grid-column: 1 / -1;
+}
+
+.span2 {
+  grid-column: span 2;
 }
 
 .sectionLabel {
@@ -98,13 +148,18 @@
 .computed {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 4px;
 }
 
 .computedLabel {
   font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-text-primary);
+}
+
+.editorGrid .computedLabel {
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .computedValue {
@@ -120,9 +175,21 @@
   color: var(--color-text-primary);
 }
 
+.editorGrid .computedValue {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
 .computedHint {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+}
+
+.editorGrid .computedHint {
+  display: none;
 }
 
 .tikRow {
@@ -137,10 +204,18 @@
   user-select: none;
 }
 
+.editorGrid .tikRow {
+  margin-top: 0;
+  min-height: 32px;
+  font-size: 11px;
+  padding: 0 4px;
+}
+
 .tikRow input {
   width: 16px;
   height: 16px;
   accent-color: var(--color-primary);
+  flex-shrink: 0;
 }
 
 .wastageMode {
@@ -152,6 +227,12 @@
   margin-top: 1.55rem;
 }
 
+.editorGrid .wastageMode {
+  margin-top: 0;
+  height: 32px;
+  width: 100%;
+}
+
 .modeBtn {
   min-width: 56px;
   height: 40px;
@@ -159,6 +240,14 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-secondary);
+}
+
+.editorGrid .modeBtn {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  font-size: 12px;
+  padding: 0 6px;
 }
 
 .modeBtnActive {
@@ -173,6 +262,14 @@
   align-items: flex-start;
 }
 
+.imagesCell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-height: 32px;
+}
+
 .imageThumb {
   position: relative;
   width: 56px;
@@ -181,6 +278,12 @@
   border: 1px solid var(--color-border);
   overflow: hidden;
   background: var(--color-background);
+}
+
+.editorGrid .imageThumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
 }
 
 .imageThumb img {
@@ -218,6 +321,13 @@
   background: var(--color-surface-hover);
 }
 
+.editorGrid .uploadBtn {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
 .uploadBtn:hover {
   border-color: var(--color-primary);
   color: var(--color-primary-dark);
@@ -236,6 +346,14 @@
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .editorGrid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .span2 {
+    grid-column: 1 / -1;
   }
 
   .tikRow,

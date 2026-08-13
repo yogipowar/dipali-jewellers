@@ -24,13 +24,6 @@ export default function CreatePurchase() {
         <span className={styles.current}>Create Purchase</span>
       </nav>
 
-      <div className={styles.header}>
-        <div className={styles.titleBlock}>
-          <h2>Create Purchase</h2>
-          <p>Add a purchase bill with item weights, touch, wastage, and fine</p>
-        </div>
-      </div>
-
       <PurchaseForm
         initialData={createEmptyPurchase()}
         mode="create"

@@ -12,6 +12,7 @@ import {
   createEmptyAccount,
   getDefaultAccountDetails,
   getAccountDisplayName,
+  normalizeAccount,
   ACCOUNT_TYPES,
 } from '../../constants/accountConstants';
 import { validateAccountForm } from '../../utils/validation';
@@ -31,14 +32,16 @@ export default function AccountForm({
   onCancel,
   isSubmitting = false,
 }) {
-  const [formData, setFormData] = useState(() => initialData || createEmptyAccount());
+  const [formData, setFormData] = useState(() =>
+    normalizeAccount(initialData || createEmptyAccount())
+  );
   const [activeTab, setActiveTab] = useState('account');
   const [errors, setErrors] = useState({});
   const [submitMode, setSubmitMode] = useState('save');
 
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData(normalizeAccount(initialData));
     }
   }, [initialData]);
 
@@ -90,22 +93,24 @@ export default function AccountForm({
 
   return (
     <form className={styles.form} onSubmit={(e) => handleSubmit(e, 'save')} noValidate>
-      <Card>
-        <div className={styles.typeSection}>
-          <span className={styles.sectionLabel}>Account Type</span>
-          <AccountTypeSelector
-            value={formData.accountType || ACCOUNT_TYPES.SUPPLIER}
-            onChange={handleAccountTypeChange}
-            disabled={mode === 'edit'}
-          />
-        </div>
-      </Card>
+      <div className={styles.topRow}>
+        <Card className={styles.topCard}>
+          <div className={styles.typeSection}>
+            <span className={styles.sectionLabel}>Account Type</span>
+            <AccountTypeSelector
+              value={formData.accountType || ACCOUNT_TYPES.SUPPLIER}
+              onChange={handleAccountTypeChange}
+              disabled={mode === 'edit'}
+            />
+          </div>
+        </Card>
 
-      <OpeningBalance
-        value={formData.openingBalance}
-        onChange={updateSection('openingBalance')}
-        errors={errors}
-      />
+        <OpeningBalance
+          value={formData.openingBalance}
+          onChange={updateSection('openingBalance')}
+          errors={errors}
+        />
+      </div>
 
       <Card>
         <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab}>

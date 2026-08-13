@@ -109,32 +109,44 @@ export const createEmptyOpeningBalance = () => ({
   amount: { value: 0, type: BALANCE_TYPES.DR },
 });
 
+export const createEmptyBankAccount = (overrides = {}) => ({
+  id: `bank-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  bankName: '',
+  accountHolderName: '',
+  accountNumber: '',
+  ifscCode: '',
+  branchName: '',
+  accountType: '',
+  sameAsAccountName: false,
+  ...overrides,
+});
+
+export const createEmptyPersonalDetails = (overrides = {}) => ({
+  firstName: '',
+  lastName: '',
+  mobileNumber: '',
+  alternateMobile: '',
+  alternatePersonName: '',
+  upiNumber: '',
+  email: '',
+  dateOfBirth: '',
+  gender: '',
+  temporaryAddress: '',
+  permanentAddress: '',
+  city: '',
+  state: '',
+  country: 'India',
+  pincode: '',
+  ...overrides,
+});
+
 export const createEmptyAccount = (accountType = ACCOUNT_TYPES.SUPPLIER) => ({
   id: null,
   accountType,
   accountDetails: getDefaultAccountDetails(accountType),
-  personalDetails: {
-    firstName: '',
-    lastName: '',
-    mobileNumber: '',
-    alternateMobile: '',
-    email: '',
-    dateOfBirth: '',
-    gender: '',
-    address: '',
-    city: '',
-    state: '',
-    country: 'India',
-    pincode: '',
-  },
+  personalDetails: createEmptyPersonalDetails(),
   bankDetails: {
-    bankName: '',
-    accountHolderName: '',
-    accountNumber: '',
-    ifscCode: '',
-    branchName: '',
-    accountType: '',
-    sameAsAccountName: false,
+    accounts: [createEmptyBankAccount()],
   },
   taxDetails: {
     panNumber: '',
@@ -148,7 +160,16 @@ export const createEmptyAccount = (accountType = ACCOUNT_TYPES.SUPPLIER) => ({
   updatedAt: null,
 });
 
+function getSharedAccountDetailFields() {
+  return {
+    aadhaarNumber: '',
+    aadhaarPhoto: null,
+    referenceSource: '',
+  };
+}
+
 export function getDefaultAccountDetails(accountType) {
+  const shared = getSharedAccountDetailFields();
   switch (accountType) {
     case ACCOUNT_TYPES.SUPPLIER:
       return {
@@ -159,6 +180,7 @@ export function getDefaultAccountDetails(accountType) {
         supplierType: '',
         contactPerson: '',
         accountStatus: ACCOUNT_STATUS.ACTIVE,
+        ...shared,
       };
     case ACCOUNT_TYPES.KARAGIR:
       return {
@@ -169,6 +191,7 @@ export function getDefaultAccountDetails(accountType) {
         karagirCategory: '',
         labourType: '',
         accountStatus: ACCOUNT_STATUS.ACTIVE,
+        ...shared,
       };
     case ACCOUNT_TYPES.CUSTOMER:
       return {
@@ -177,11 +200,53 @@ export function getDefaultAccountDetails(accountType) {
         customerType: '',
         customerCategory: '',
         customerSource: '',
+        customerReference: '',
         accountStatus: ACCOUNT_STATUS.ACTIVE,
+        ...shared,
       };
     default:
-      return {};
+      return { ...shared };
   }
+}
+
+/** Normalize legacy single bank object / address into current shape */
+export function normalizeAccount(account) {
+  if (!account) return createEmptyAccount();
+
+  const personal = account.personalDetails || {};
+  const bank = account.bankDetails || {};
+  const details = account.accountDetails || {};
+
+  let accounts = [];
+  if (Array.isArray(bank.accounts) && bank.accounts.length > 0) {
+    accounts = bank.accounts.map((row) => createEmptyBankAccount(row));
+  } else if (bank.bankName || bank.accountNumber || bank.ifscCode || bank.accountHolderName) {
+    accounts = [createEmptyBankAccount(bank)];
+  } else {
+    accounts = [createEmptyBankAccount()];
+  }
+
+  return {
+    ...createEmptyAccount(account.accountType),
+    ...account,
+    accountDetails: {
+      ...getDefaultAccountDetails(account.accountType),
+      ...details,
+      aadhaarNumber: details.aadhaarNumber || '',
+      aadhaarPhoto: details.aadhaarPhoto || null,
+      referenceSource: details.referenceSource || details.customerSource || '',
+      customerReference: details.customerReference || '',
+      customerSource: details.customerSource || details.referenceSource || '',
+    },
+    personalDetails: createEmptyPersonalDetails({
+      ...personal,
+      alternatePersonName: personal.alternatePersonName || '',
+      upiNumber: personal.upiNumber || '',
+      temporaryAddress: personal.temporaryAddress || personal.address || '',
+      permanentAddress: personal.permanentAddress || '',
+    }),
+    bankDetails: { accounts },
+  };
 }
 
 export function getAccountDisplayName(account) {

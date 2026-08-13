@@ -4,6 +4,7 @@ const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
 const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const AADHAAR_REGEX = /^\d{12}$/;
 
 export function isValidEmail(value) {
   if (!value) return true;
@@ -33,6 +34,11 @@ export function isValidPincode(value) {
 export function isValidIFSC(value) {
   if (!value) return true;
   return IFSC_REGEX.test(value.trim().toUpperCase());
+}
+
+export function isValidAadhaar(value) {
+  if (!value) return true;
+  return AADHAAR_REGEX.test(value.trim().replace(/\s/g, ''));
 }
 
 export function isPositiveNumber(value) {
@@ -99,9 +105,21 @@ export function validateAccountForm(formData) {
     errors['personalDetails.pincode'] = 'Enter a valid 6-digit pincode';
   }
 
-  if (bankDetails?.ifscCode && !isValidIFSC(bankDetails.ifscCode)) {
-    errors['bankDetails.ifscCode'] = 'Enter a valid IFSC code';
+  if (accountDetails?.aadhaarNumber && !isValidAadhaar(accountDetails.aadhaarNumber)) {
+    errors['accountDetails.aadhaarNumber'] = 'Enter a valid 12-digit Aadhaar number';
   }
+
+  const bankAccounts = Array.isArray(bankDetails?.accounts)
+    ? bankDetails.accounts
+    : bankDetails
+      ? [bankDetails]
+      : [];
+
+  bankAccounts.forEach((account, index) => {
+    if (account?.ifscCode && !isValidIFSC(account.ifscCode)) {
+      errors[`bankDetails.accounts.${index}.ifscCode`] = 'Enter a valid IFSC code';
+    }
+  });
 
   if (taxDetails?.panNumber && !isValidPAN(taxDetails.panNumber)) {
     errors['taxDetails.panNumber'] = 'Enter a valid PAN (e.g. ABCDE1234F)';

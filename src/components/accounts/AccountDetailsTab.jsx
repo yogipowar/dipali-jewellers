@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { ImagePlus, X } from 'lucide-react';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import {
@@ -13,11 +15,128 @@ import {
   ACCOUNT_STATUS,
 } from '../../constants/accountConstants';
 import styles from './FormGrid.module.css';
+import photoStyles from './AccountDetailsTab.module.css';
 
 const statusOptions = [
   { value: ACCOUNT_STATUS.ACTIVE, label: 'Active' },
   { value: ACCOUNT_STATUS.INACTIVE, label: 'Inactive' },
 ];
+
+function AadhaarAndReferenceFields({ values, onChange, errors, showCustomerFields = false }) {
+  const fileInputRef = useRef(null);
+
+  const handleChange = (field) => (event) => {
+    onChange({
+      ...values,
+      [field]: event.target.value,
+    });
+  };
+
+  const handlePhoto = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      onChange({
+        ...values,
+        aadhaarPhoto: {
+          id: `${Date.now()}-${file.name}`,
+          name: file.name,
+          url: reader.result,
+        },
+      });
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  };
+
+  const removePhoto = () => {
+    onChange({
+      ...values,
+      aadhaarPhoto: null,
+    });
+  };
+
+  return (
+    <>
+      <Input
+        label="Aadhaar Card Number"
+        name="aadhaarNumber"
+        value={values.aadhaarNumber || ''}
+        onChange={handleChange('aadhaarNumber')}
+        placeholder="12-digit Aadhaar"
+        error={errors['accountDetails.aadhaarNumber']}
+      />
+      {showCustomerFields ? (
+        <Select
+          label="Customer Source"
+          name="customerSource"
+          options={CUSTOMER_SOURCES}
+          value={values.customerSource || values.referenceSource || ''}
+          onChange={(e) =>
+            onChange({
+              ...values,
+              customerSource: e.target.value,
+              referenceSource: e.target.value,
+            })
+          }
+        />
+      ) : (
+        <Select
+          label="Reference / Source"
+          name="referenceSource"
+          options={CUSTOMER_SOURCES}
+          value={values.referenceSource || ''}
+          onChange={handleChange('referenceSource')}
+        />
+      )}
+      {showCustomerFields && (
+        <Input
+          label="Customer Reference"
+          name="customerReference"
+          value={values.customerReference || ''}
+          onChange={handleChange('customerReference')}
+          placeholder="Referrer name or source note"
+          className={styles.full}
+        />
+      )}
+      <div className={`${photoStyles.photoField} ${styles.full}`}>
+        <span className={photoStyles.photoLabel}>Aadhaar Card Photo</span>
+        <div className={photoStyles.photoRow}>
+          {values.aadhaarPhoto?.url ? (
+            <div className={photoStyles.imageThumb}>
+              <img src={values.aadhaarPhoto.url} alt={values.aadhaarPhoto.name || 'Aadhaar'} />
+              <button
+                type="button"
+                className={photoStyles.removeImage}
+                onClick={removePhoto}
+                aria-label="Remove Aadhaar photo"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className={photoStyles.uploadBtn}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <ImagePlus size={18} />
+            {values.aadhaarPhoto?.url ? 'Replace' : 'Upload'}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className={photoStyles.hiddenInput}
+            onChange={handlePhoto}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function AccountDetailsTab({ accountType, values, onChange, errors = {} }) {
   const handleChange = (field) => (event) => {
@@ -80,6 +199,7 @@ export default function AccountDetailsTab({ accountType, values, onChange, error
           onChange={handleChange('accountStatus')}
           required
         />
+        <AadhaarAndReferenceFields values={values} onChange={onChange} errors={errors} />
       </div>
     );
   }
@@ -140,6 +260,7 @@ export default function AccountDetailsTab({ accountType, values, onChange, error
           onChange={handleChange('accountStatus')}
           required
         />
+        <AadhaarAndReferenceFields values={values} onChange={onChange} errors={errors} />
       </div>
     );
   }
@@ -177,19 +298,18 @@ export default function AccountDetailsTab({ accountType, values, onChange, error
         onChange={handleChange('customerCategory')}
       />
       <Select
-        label="Customer Source"
-        name="customerSource"
-        options={CUSTOMER_SOURCES}
-        value={values.customerSource || ''}
-        onChange={handleChange('customerSource')}
-      />
-      <Select
         label="Account Status"
         name="accountStatus"
         options={statusOptions}
         value={values.accountStatus || ACCOUNT_STATUS.ACTIVE}
         onChange={handleChange('accountStatus')}
         required
+      />
+      <AadhaarAndReferenceFields
+        values={values}
+        onChange={onChange}
+        errors={errors}
+        showCustomerFields
       />
     </div>
   );

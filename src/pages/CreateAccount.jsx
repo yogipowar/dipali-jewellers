@@ -27,13 +27,6 @@ export default function CreateAccount() {
         <span className={styles.current}>Create Account</span>
       </nav>
 
-      <div className={styles.header}>
-        <div className={styles.titleBlock}>
-          <h2>Create Account</h2>
-          <p>Add a new supplier, karagir, or customer with opening balances</p>
-        </div>
-      </div>
-
       <AccountForm
         key={formKey}
         initialData={createEmptyAccount()}

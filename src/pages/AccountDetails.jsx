@@ -49,6 +49,8 @@ export default function AccountDetails() {
           ['Business Name', accountDetails.businessName],
           ['Supplier Type', accountDetails.supplierType],
           ['Contact Person', accountDetails.contactPerson],
+          ['Aadhaar Number', accountDetails.aadhaarNumber],
+          ['Reference / Source', accountDetails.referenceSource],
         ]
       : accountType === 'karagir'
         ? [
@@ -58,14 +60,24 @@ export default function AccountDetails() {
             ['Specialization', accountDetails.specialization],
             ['Karagir Category', accountDetails.karagirCategory],
             ['Labour Type', accountDetails.labourType],
+            ['Aadhaar Number', accountDetails.aadhaarNumber],
+            ['Reference / Source', accountDetails.referenceSource],
           ]
         : [
             ['Customer Name', accountDetails.customerName],
             ['Customer Code', accountDetails.customerCode],
             ['Customer Type', accountDetails.customerType],
             ['Customer Category', accountDetails.customerCategory],
-            ['Customer Source', accountDetails.customerSource],
+            ['Customer Source', accountDetails.customerSource || accountDetails.referenceSource],
+            ['Customer Reference', accountDetails.customerReference],
+            ['Aadhaar Number', accountDetails.aadhaarNumber],
           ];
+
+  const bankAccounts = Array.isArray(bankDetails?.accounts)
+    ? bankDetails.accounts
+    : bankDetails
+      ? [bankDetails]
+      : [];
 
   return (
     <div className={styles.page}>
@@ -122,6 +134,23 @@ export default function AccountDetails() {
               <DetailItem key={label} label={label} value={value} />
             ))}
           </div>
+          {accountDetails.aadhaarPhoto?.url && (
+            <div className={styles.detailItem} style={{ marginTop: '1rem' }}>
+              <span className={styles.detailLabel}>Aadhaar Photo</span>
+              <img
+                src={accountDetails.aadhaarPhoto.url}
+                alt={accountDetails.aadhaarPhoto.name || 'Aadhaar'}
+                style={{
+                  width: 120,
+                  height: 120,
+                  objectFit: 'cover',
+                  borderRadius: 8,
+                  border: '1px solid var(--color-border)',
+                  marginTop: 8,
+                }}
+              />
+            </div>
+          )}
         </Card>
 
         <Card title="Personal Details">
@@ -129,11 +158,20 @@ export default function AccountDetails() {
             <DetailItem label="First Name" value={personalDetails.firstName} />
             <DetailItem label="Last Name" value={personalDetails.lastName} />
             <DetailItem label="Mobile Number" value={personalDetails.mobileNumber} />
-            <DetailItem label="Alternate Mobile" value={personalDetails.alternateMobile} />
+            <DetailItem label="UPI Number / ID" value={personalDetails.upiNumber} />
+            <DetailItem label="Alternative Number" value={personalDetails.alternateMobile} />
+            <DetailItem
+              label="Alternative Contact Name"
+              value={personalDetails.alternatePersonName}
+            />
             <DetailItem label="Email" value={personalDetails.email} />
             <DetailItem label="Date of Birth" value={formatDate(personalDetails.dateOfBirth)} />
             <DetailItem label="Gender" value={personalDetails.gender} />
-            <DetailItem label="Address" value={personalDetails.address} />
+            <DetailItem
+              label="Temporary Address"
+              value={personalDetails.temporaryAddress || personalDetails.address}
+            />
+            <DetailItem label="Permanent Address" value={personalDetails.permanentAddress} />
             <DetailItem label="City" value={personalDetails.city} />
             <DetailItem label="State" value={personalDetails.state} />
             <DetailItem label="Country" value={personalDetails.country} />
@@ -141,16 +179,21 @@ export default function AccountDetails() {
           </div>
         </Card>
 
-        <Card title="Bank Details">
-          <div className={styles.detailsGrid}>
-            <DetailItem label="Bank Name" value={bankDetails.bankName} />
-            <DetailItem label="Account Holder" value={bankDetails.accountHolderName} />
-            <DetailItem label="Account Number" value={bankDetails.accountNumber} />
-            <DetailItem label="IFSC Code" value={bankDetails.ifscCode} />
-            <DetailItem label="Branch Name" value={bankDetails.branchName} />
-            <DetailItem label="Account Type" value={bankDetails.accountType} />
-          </div>
-        </Card>
+        {bankAccounts.map((bank, index) => (
+          <Card
+            key={bank.id || index}
+            title={bankAccounts.length > 1 ? `Bank Details ${index + 1}` : 'Bank Details'}
+          >
+            <div className={styles.detailsGrid}>
+              <DetailItem label="Bank Name" value={bank.bankName} />
+              <DetailItem label="Account Holder" value={bank.accountHolderName} />
+              <DetailItem label="Account Number" value={bank.accountNumber} />
+              <DetailItem label="IFSC Code" value={bank.ifscCode} />
+              <DetailItem label="Branch Name" value={bank.branchName} />
+              <DetailItem label="Account Type" value={bank.accountType} />
+            </div>
+          </Card>
+        ))}
 
         <Card title="Tax Details">
           <div className={styles.detailsGrid}>

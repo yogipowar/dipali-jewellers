@@ -13,3 +13,31 @@
   height: 16px;
   accent-color: var(--color-primary);
 }
+
+.multiBank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.bankCard {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+
+.bankCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.bankCardHeader h4 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}

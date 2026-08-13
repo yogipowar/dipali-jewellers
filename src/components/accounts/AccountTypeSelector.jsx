@@ -6,27 +6,33 @@ const options = [
   {
     type: ACCOUNT_TYPES.SUPPLIER,
     label: 'Supplier',
-    description: 'Vendors providing gold, silver, diamonds & materials',
     icon: Truck,
   },
   {
     type: ACCOUNT_TYPES.KARAGIR,
     label: 'Karagir',
-    description: 'Artisans and craftsmen for manufacturing work',
     icon: Hammer,
   },
   {
     type: ACCOUNT_TYPES.CUSTOMER,
     label: 'Customer',
-    description: 'Retail, VIP and corporate jewellery buyers',
     icon: User,
   },
 ];
 
-export default function AccountTypeSelector({ value, onChange, disabled = false }) {
+export default function AccountTypeSelector({
+  value,
+  onChange,
+  disabled = false,
+  compact = false,
+}) {
   return (
-    <div className={styles.selector} role="radiogroup" aria-label="Account type">
-      {options.map(({ type, label, description, icon: Icon }) => {
+    <div
+      className={`${styles.selector} ${compact ? styles.selectorCompact : ''}`}
+      role="radiogroup"
+      aria-label="Account type"
+    >
+      {options.map(({ type, label, icon: Icon }) => {
         const selected = value === type;
         return (
           <button
@@ -38,11 +44,12 @@ export default function AccountTypeSelector({ value, onChange, disabled = false 
             className={`${styles.option} ${selected ? styles.optionSelected : ''}`}
             onClick={() => onChange(type)}
           >
-            <span className={styles.icon}>
-              <Icon size={18} />
+            <span className={styles.headingRow}>
+              <span className={styles.icon}>
+                <Icon size={16} />
+              </span>
+              <span className={styles.label}>{label}</span>
             </span>
-            <span className={styles.label}>{label}</span>
-            <span className={styles.description}>{description}</span>
           </button>
         );
       })}

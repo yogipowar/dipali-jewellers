@@ -70,20 +70,23 @@ export const STAMP_PURITY_OPTIONS = [
   'Other',
 ];
 
-/** Tik purity used in fine calculation (not a locked fine weight). */
+/** Tik 99.50 label / display purity. */
 export const FINE_9950 = 99.5;
 
+/** Tik factor: updated fine = fine / 0.9950 */
+export const TIK_9950_FACTOR = 0.995;
+
 export const PURCHASE_ACTIONS = [
-  { id: 'receipt', label: 'Receipt' },
-  { id: 'payment', label: 'Payment' },
-  { id: 'adjust', label: 'Adjust' },
-  { id: 'metalReceipt', label: 'Metal Receipt' },
-  { id: 'metalPaid', label: 'Metal Paid' },
-  { id: 'goldBhav', label: 'Gold Bhav' },
-  { id: 'silverBhav', label: 'Silver Bhav' },
-  { id: 'ornament', label: 'Ornament' },
-  { id: 'narration', label: 'Narration' },
-  { id: 'printSave', label: 'Print / Save Bill' },
+  { id: 'receipt', key: '1', label: '1-Receipt (+)' },
+  { id: 'payment', key: '2', label: '2-Payment (-)' },
+  { id: 'adjust', key: '3', label: '3-Adjust' },
+  { id: 'metalReceipt', key: '4', label: '4-Metal Rcpt.' },
+  { id: 'metalPaid', key: '5', label: '5-Metal Paid' },
+  { id: 'goldBhav', key: '6', label: '6-Gold Bhav' },
+  { id: 'silverBhav', key: '7', label: '7-Silv Bhav' },
+  { id: 'transfer', key: '8', label: '8-Transfer' },
+  { id: 'balAdjust', key: '9', label: '9-Bal. Adjust' },
+  { id: 'commission', key: '0', label: '0-Commission' },
 ];
 
 export const PAYMENT_MODES = ['Cash', 'Bank', 'UPI', 'Cheque', 'Other'];
@@ -102,6 +105,9 @@ export function createEmptyPurchaseActions(overrides = {}) {
     metalPaids: [],
     goldBhav: '',
     silverBhav: '',
+    transfers: [],
+    balAdjusts: [],
+    commissions: [],
     ornaments: [],
     narration: '',
     ...overrides,

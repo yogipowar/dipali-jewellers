@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import Card from '../ui/Card';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
 import PurchaseItemForm from './PurchaseItemForm';
 import PurchaseItemsGrid from './PurchaseItemsGrid';
 import PurchaseSummaryBar from './PurchaseSummaryBar';
-import PurchaseActionBar from './PurchaseActionBar';
-import PurchaseActionDrawer from './PurchaseActionDrawer';
+import PurchaseFooterPanel from './PurchaseFooterPanel';
 import ReceiptDrawer from './drawers/ReceiptDrawer';
 import PaymentDrawer from './drawers/PaymentDrawer';
 import AdjustDrawer from './drawers/AdjustDrawer';
 import { MetalReceiptDrawer, MetalPaidDrawer } from './drawers/MetalTxnDrawers';
 import { GoldBhavDrawer, SilverBhavDrawer } from './drawers/BhavDrawers';
-import OrnamentDrawer from './drawers/OrnamentDrawer';
-import NarrationDrawer from './drawers/NarrationDrawer';
+import {
+  TransferDrawer,
+  BalAdjustDrawer,
+  CommissionDrawer,
+} from './drawers/ExtraActionDrawers';
 import { useAccounts } from '../../context/AccountsContext';
 import {
   ACCOUNT_TYPES,
@@ -37,16 +39,13 @@ import {
   validatePurchaseItem,
   withPurchaseTotals,
 } from '../../utils/purchaseCalculations';
+import { formatBalance, formatCurrency } from '../../utils/formatters';
 import styles from './PurchaseForm.module.css';
 
 const statusOptions = Object.entries(PURCHASE_STATUS_LABELS).map(([value, label]) => ({
   value,
   label,
 }));
-
-const DRAWER_TITLES = Object.fromEntries(
-  PURCHASE_ACTIONS.map((action) => [action.id, action.label])
-);
 
 export default function PurchaseForm({
   initialData,
@@ -91,6 +90,13 @@ export default function PurchaseForm({
         label: getAccountDisplayName(account),
       }));
   }, [accounts, partyType]);
+
+  const selectedParty = useMemo(() => {
+    if (!formData.partyId) return null;
+    return accounts.find((account) => String(account.id) === String(formData.partyId)) || null;
+  }, [accounts, formData.partyId]);
+
+  const partyWallet = selectedParty?.openingBalance || null;
 
   const updateHeader = (field, value) => {
     setFormData((prev) => {
@@ -187,29 +193,28 @@ export default function PurchaseForm({
   };
 
   const handleAction = (actionId) => {
-    if (actionId === 'printSave') {
-      handleSubmit();
-      return;
-    }
     setActiveDrawer(actionId);
   };
 
   const closeDrawer = () => setActiveDrawer(null);
   const partyLabel = partyType === PARTY_TYPES.CUSTOMER ? 'Customer' : 'Supplier';
   const actions = createEmptyPurchaseActions(formData.actions || {});
+  const dialogTitle =
+    PURCHASE_ACTIONS.find((action) => action.id === activeDrawer)?.label || 'Action';
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <Card title="Purchase Details" subtitle="Bill header information">
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}>Purchase Details</div>
         <div className={styles.headerGrid}>
           <Input
             label="Purchase No"
             name="purchaseNo"
-            value={formData.purchaseNo || (mode === 'create' ? 'Auto-generated on save' : '')}
+            value={formData.purchaseNo || (mode === 'create' ? 'Auto on save' : '')}
             disabled
           />
           <Input
-            label="Purchase Date"
+            label="Date"
             name="purchaseDate"
             type="date"
             value={formData.purchaseDate || ''}
@@ -249,21 +254,40 @@ export default function PurchaseForm({
             name="notes"
             value={formData.notes || ''}
             onChange={(e) => updateHeader('notes', e.target.value)}
-            multiline
-            className={styles.full}
-            placeholder="Optional purchase notes"
+            className={styles.notesField}
+            placeholder="Optional notes"
           />
         </div>
-      </Card>
+        {partyWallet && (
+          <div className={styles.walletBar} aria-label={`${partyLabel} wallet`}>
+            <div className={styles.walletTitle}>{partyLabel} Wallet</div>
+            <div className={styles.walletItem}>
+              <span>Gold</span>
+              <strong>
+                {formatBalance(partyWallet.gold?.value, partyWallet.gold?.type)}
+              </strong>
+            </div>
+            <div className={styles.walletItem}>
+              <span>Silver</span>
+              <strong>
+                {formatBalance(partyWallet.silver?.value, partyWallet.silver?.type)}
+              </strong>
+            </div>
+            <div className={styles.walletItem}>
+              <span>Amount</span>
+              <strong>
+                {formatCurrency(partyWallet.amount?.value)}{' '}
+                {(partyWallet.amount?.type || 'dr').toUpperCase()}
+              </strong>
+            </div>
+          </div>
+        )}
+      </section>
 
-      <Card
-        title="Purchase Item Entry"
-        subtitle={
-          editingItemId
-            ? 'Editing selected table row — update then click Update Item'
-            : 'Fill fields and click Add Item to push into the table'
-        }
-      >
+      <section className={`${styles.panel} ${styles.entryPanel}`}>
+        <div className={styles.panelTitle}>
+          {editingItemId ? 'Edit Purchase Item' : 'Add Purchase Item'}
+        </div>
         <PurchaseItemForm
           index={0}
           item={draftItem}
@@ -278,17 +302,18 @@ export default function PurchaseForm({
         />
         <div className={styles.itemActions}>
           {editingItemId && (
-            <Button type="button" variant="secondary" onClick={handleClearDraft}>
-              Clear / New
+            <Button type="button" variant="secondary" size="sm" onClick={handleClearDraft}>
+              Clear
             </Button>
           )}
-          <Button type="button" onClick={handleAddOrUpdateItem}>
-            {editingItemId ? 'Update Item' : 'Add Item'}
+          <Button type="button" size="sm" onClick={handleAddOrUpdateItem}>
+            {editingItemId ? 'Update Item' : 'Save Item'}
           </Button>
         </div>
-      </Card>
+      </section>
 
-      <Card title="Submitted Items" subtitle="Click a row to edit in the form above">
+      <section className={styles.panel}>
+        <div className={styles.panelTitle}>Submitted Items</div>
         {errors.items && <p className={styles.itemsError}>{errors.items}</p>}
         <PurchaseItemsGrid
           items={formData.items}
@@ -297,13 +322,19 @@ export default function PurchaseForm({
           onDelete={handleDeleteItem}
         />
         <PurchaseSummaryBar totals={formData.totals} />
-      </Card>
+        <PurchaseFooterPanel
+          actions={actions}
+          totals={formData.totals}
+          activeAction={activeDrawer}
+          onAction={handleAction}
+        />
+      </section>
 
       <div className={styles.actions}>
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>
+        <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" size="sm" disabled={isSubmitting}>
           {isSubmitting
             ? 'Saving...'
             : mode === 'edit'
@@ -312,12 +343,11 @@ export default function PurchaseForm({
         </Button>
       </div>
 
-      <PurchaseActionBar onAction={handleAction} />
-
-      <PurchaseActionDrawer
+      <Dialog
         isOpen={Boolean(activeDrawer)}
-        title={DRAWER_TITLES[activeDrawer] || 'Action'}
+        title={dialogTitle}
         onClose={closeDrawer}
+        size="md"
       >
         {activeDrawer === 'receipt' && (
           <ReceiptDrawer
@@ -403,31 +433,43 @@ export default function PurchaseForm({
             }
           />
         )}
-        {activeDrawer === 'ornament' && (
-          <OrnamentDrawer
-            entries={actions.ornaments}
+        {activeDrawer === 'transfer' && (
+          <TransferDrawer
+            entries={actions.transfers}
             onClose={closeDrawer}
             onSave={(entry) =>
               updateActions((prev) => ({
                 ...prev,
-                ornaments: [...prev.ornaments, entry],
+                transfers: [...prev.transfers, entry],
               }))
             }
           />
         )}
-        {activeDrawer === 'narration' && (
-          <NarrationDrawer
-            value={actions.narration}
+        {activeDrawer === 'balAdjust' && (
+          <BalAdjustDrawer
+            entries={actions.balAdjusts}
             onClose={closeDrawer}
-            onSave={(value) =>
+            onSave={(entry) =>
               updateActions((prev) => ({
                 ...prev,
-                narration: value,
+                balAdjusts: [...prev.balAdjusts, entry],
               }))
             }
           />
         )}
-      </PurchaseActionDrawer>
+        {activeDrawer === 'commission' && (
+          <CommissionDrawer
+            entries={actions.commissions}
+            onClose={closeDrawer}
+            onSave={(entry) =>
+              updateActions((prev) => ({
+                ...prev,
+                commissions: [...prev.commissions, entry],
+              }))
+            }
+          />
+        )}
+      </Dialog>
     </form>
   );
 }

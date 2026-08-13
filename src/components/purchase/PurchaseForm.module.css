@@ -1,123 +1,148 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.panelTitle {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
 }
 
 .headerGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px 8px;
+  align-items: end;
 }
 
-.full {
-  grid-column: 1 / -1;
+.headerGrid :global(label) {
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 0;
 }
 
-.itemsCard {
+.headerGrid :global(input),
+.headerGrid :global(select),
+.headerGrid :global(textarea) {
+  height: 32px;
+  font-size: 12px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.headerGrid :global(textarea) {
+  height: 32px;
+  min-height: 32px;
+  padding: 6px 8px;
+  resize: none;
+}
+
+.notesField {
+  grid-column: span 2;
+  min-width: 160px;
+}
+
+.walletBar {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(120px, 1fr));
+  gap: 8px;
+  align-items: center;
+  margin-top: var(--space-3);
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-primary-soft);
+}
+
+.walletTitle {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-dark);
+  white-space: nowrap;
+}
+
+.walletItem {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-}
-
-.itemsHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-3);
-}
-
-.itemsTitle {
-  font-size: var(--font-size-md);
-  font-weight: 600;
-}
-
-.itemsSubtitle {
-  font-size: var(--font-size-sm);
+  gap: 2px;
+  font-size: 11px;
   color: var(--color-text-secondary);
-  margin-top: 2px;
 }
 
-.itemsList {
+.walletItem strong {
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.entryPanel {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
+.itemActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .itemsError {
   color: var(--color-danger);
-  font-size: var(--font-size-sm);
-  margin-bottom: var(--space-3);
-}
-
-.totals {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.totalCard {
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-}
-
-.totalLabel {
   font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-  margin-bottom: 4px;
-}
-
-.totalValue {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  margin-bottom: var(--space-2);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+  gap: var(--space-2);
 }
 
-.itemActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+.full {
+  grid-column: 1 / -1;
 }
 
-.itemsError {
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-  margin-bottom: var(--space-3);
-}
-
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .headerGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   }
 
-  .actions,
-  .itemActions {
+  .notesField {
+    grid-column: 1 / -1;
+  }
+
+  .walletBar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .walletTitle {
+    grid-column: 1 / -1;
+  }
+
+  .itemActions,
+  .actions {
     flex-direction: column-reverse;
   }
 
-  .actions > *,
-  .itemActions > * {
+  .itemActions > *,
+  .actions > * {
     width: 100%;
   }
 }

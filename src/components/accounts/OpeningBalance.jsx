@@ -28,10 +28,7 @@ function BalanceField({
           onChange={(e) => onValueChange(e.target.value === '' ? '' : Number(e.target.value))}
           placeholder="0"
         />
-      </div>
-      <div>
-        <div className={styles.toggleLabel}>Balance Type</div>
-        <div className={styles.toggle} style={{ marginTop: 8 }}>
+        <div className={styles.toggle} role="group" aria-label={`${title} balance type`}>
           <button
             type="button"
             className={`${styles.toggleBtn} ${balanceType === 'dr' ? styles.toggleBtnActive : ''}`}
@@ -53,7 +50,7 @@ function BalanceField({
   );
 }
 
-export default function OpeningBalance({ value, onChange, errors = {} }) {
+export default function OpeningBalance({ value, onChange, errors = {}, compact = false }) {
   const updateField = (metal, key, nextValue) => {
     onChange({
       ...value,
@@ -68,9 +65,9 @@ export default function OpeningBalance({ value, onChange, errors = {} }) {
     <Card
       title="Opening Balance"
       subtitle="Common for suppliers, karagirs, and customers"
-      className={styles.section}
+      className={`${styles.section} ${compact ? styles.sectionCompact : ''}`}
     >
-      <div className={styles.grid}>
+      <div className={`${styles.grid} ${compact ? styles.gridCompact : ''}`}>
         <BalanceField
           title="Gold Balance"
           unit="grams"

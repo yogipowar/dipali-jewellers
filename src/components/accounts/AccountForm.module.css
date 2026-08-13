@@ -4,10 +4,23 @@
   gap: var(--space-5);
 }
 
+.topRow {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) 1fr;
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.topCard {
+  height: 100%;
+  min-width: 0;
+}
+
 .typeSection {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  height: 100%;
 }
 
 .sectionLabel {
@@ -23,6 +36,12 @@
   gap: var(--space-3);
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 1100px) {
+  .topRow {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {

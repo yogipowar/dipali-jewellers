@@ -76,10 +76,6 @@ export default function PurchaseItemForm({
       }
     }
 
-    if (field === 'isFine9950' && value) {
-      next.touch = FINE_9950;
-    }
-
     onChange(recalculatePurchaseItem(next));
   };
 
@@ -134,8 +130,47 @@ export default function PurchaseItemForm({
       : null,
   ].filter(Boolean);
 
+  const imageUploader = (
+    <>
+      {(item.images || []).map((image) => (
+        <div key={image.id} className={styles.imageThumb}>
+          <img src={image.url} alt={image.name || 'Item'} />
+          <button
+            type="button"
+            className={styles.removeImage}
+            onClick={() => removeImage(image.id)}
+            aria-label="Remove image"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className={styles.uploadBtn}
+        onClick={() => fileInputRef.current?.click()}
+        title="Add image"
+      >
+        <ImagePlus size={isEditor ? 16 : 18} />
+        {!isEditor && 'Add'}
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className={styles.hiddenInput}
+        onChange={handleImages}
+      />
+    </>
+  );
+
   return (
-    <div className={`${styles.itemCard} ${showBody ? styles.itemCardOpen : ''}`}>
+    <div
+      className={`${styles.itemCard} ${showBody ? styles.itemCardOpen : ''} ${
+        isEditor ? styles.editorCard : ''
+      }`}
+    >
       {!isEditor && (
         <div className={styles.itemHeader}>
           <button
@@ -169,40 +204,16 @@ export default function PurchaseItemForm({
 
       {showBody && (
         <div className={styles.itemBody}>
-          <div className={styles.sectionLabel}>Item Images</div>
-          <div className={styles.images}>
-            {(item.images || []).map((image) => (
-              <div key={image.id} className={styles.imageThumb}>
-                <img src={image.url} alt={image.name || 'Item'} />
-                <button
-                  type="button"
-                  className={styles.removeImage}
-                  onClick={() => removeImage(image.id)}
-                  aria-label="Remove image"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className={styles.uploadBtn}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImagePlus size={18} />
-              Add
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className={styles.hiddenInput}
-              onChange={handleImages}
-            />
-          </div>
+          {!isEditor && (
+            <>
+              <div className={styles.sectionLabel}>Item Images</div>
+              <div className={styles.images}>{imageUploader}</div>
+            </>
+          )}
 
-          <div className={styles.grid}>
+          <div className={isEditor ? styles.editorGrid : styles.grid}>
+            {isEditor && <div className={styles.imagesCell}>{imageUploader}</div>}
+
             <Input
               label="Tag No"
               name={`${prefix}.tagNo`}
@@ -218,6 +229,7 @@ export default function PurchaseItemForm({
               onChange={handleInput('itemName')}
               required
               error={errors[`${prefix}.itemName`]}
+              className={isEditor ? styles.span2 : undefined}
             />
             <Select
               label="Metal Type"
@@ -247,7 +259,6 @@ export default function PurchaseItemForm({
               error={errors[`${prefix}.pcs`]}
             />
 
-            {/* -------- GOLD -------- */}
             {metal === METAL_TYPES.GOLD && (
               <>
                 <Input
@@ -271,20 +282,16 @@ export default function PurchaseItemForm({
                   onChange={handleInput('lessWeight')}
                   error={errors[`${prefix}.lessWeight`]}
                 />
-                <ComputedField
-                  label="Net Weight (g)"
-                  value={calculated.netWeight.toFixed(3)}
-                />
+                <ComputedField label="Net Weight (g)" value={calculated.netWeight.toFixed(3)} />
                 <Input
                   label="Touch"
                   name={`${prefix}.touch`}
                   type="number"
                   min="0"
                   step="any"
-                  value={item.isFine9950 ? FINE_9950 : item.touch ?? ''}
+                  value={item.touch ?? ''}
                   onChange={handleInput('touch')}
-                  required={!item.isFine9950}
-                  disabled={Boolean(item.isFine9950)}
+                  required
                   error={errors[`${prefix}.touch`]}
                 />
                 <div className={styles.wastageMode} role="group" aria-label="Wastage mode">
@@ -331,11 +338,7 @@ export default function PurchaseItemForm({
                 <ComputedField
                   label="Touch + Wastage"
                   value={calculated.touchWastageTotal.toFixed(3)}
-                  hint={
-                    item.isFine9950
-                      ? `Tik ${FINE_9950.toFixed(2)} + wastage %`
-                      : 'Touch + wastage %'
-                  }
+                  hint="Touch + wastage %"
                 />
                 <label className={styles.tikRow}>
                   <input
@@ -343,22 +346,21 @@ export default function PurchaseItemForm({
                     checked={Boolean(item.isFine9950)}
                     onChange={(e) => updateField('isFine9950', e.target.checked)}
                   />
-                  Tik — use {FINE_9950.toFixed(2)} purity
+                  Tik {FINE_9950.toFixed(2)}
                 </label>
                 <ComputedField
                   label="Fine Purity"
                   value={calculated.finePurity.toFixed(3)}
-                  hint={
-                    item.isFine9950
-                      ? `${FINE_9950.toFixed(2)} + wastage = calculated purity`
-                      : 'Touch + wastage'
-                  }
-                  highlight={item.isFine9950}
+                  hint="Touch + wastage"
                 />
                 <ComputedField
                   label="Fine (g)"
                   value={calculated.fine.toFixed(3)}
-                  hint="Net × Fine Purity / 100"
+                  hint={
+                    item.isFine9950
+                      ? 'Fine / 0.9950'
+                      : 'Net × Fine Purity / 100'
+                  }
                   highlight
                 />
                 <Input
@@ -369,13 +371,11 @@ export default function PurchaseItemForm({
                   step="any"
                   value={item.rate ?? ''}
                   onChange={handleInput('rate')}
-                  required
                   error={errors[`${prefix}.rate`]}
                 />
               </>
             )}
 
-            {/* -------- SILVER (kg) -------- */}
             {metal === METAL_TYPES.SILVER && (
               <>
                 <Input
@@ -388,7 +388,7 @@ export default function PurchaseItemForm({
                   onChange={handleInput('weightKg')}
                   required
                   error={errors[`${prefix}.weightKg`]}
-                  placeholder="Define silver weight in kg"
+                  placeholder="kg"
                 />
                 <Input
                   label="Touch / Purity"
@@ -396,10 +396,9 @@ export default function PurchaseItemForm({
                   type="number"
                   min="0"
                   step="any"
-                  value={item.isFine9950 ? FINE_9950 : item.touch ?? ''}
+                  value={item.touch ?? ''}
                   onChange={handleInput('touch')}
-                  required={!item.isFine9950}
-                  disabled={Boolean(item.isFine9950)}
+                  required
                   error={errors[`${prefix}.touch`]}
                 />
                 <Input
@@ -417,22 +416,21 @@ export default function PurchaseItemForm({
                     checked={Boolean(item.isFine9950)}
                     onChange={(e) => updateField('isFine9950', e.target.checked)}
                   />
-                  Tik — use {FINE_9950.toFixed(2)} purity
+                  Tik {FINE_9950.toFixed(2)}
                 </label>
                 <ComputedField
                   label="Fine Purity"
                   value={calculated.finePurity.toFixed(3)}
-                  hint={
-                    item.isFine9950
-                      ? `${FINE_9950.toFixed(2)} + wastage = calculated purity`
-                      : 'Touch + wastage'
-                  }
-                  highlight={item.isFine9950}
+                  hint="Touch + wastage"
                 />
                 <ComputedField
                   label="Fine (kg)"
                   value={calculated.fine.toFixed(3)}
-                  hint="Weight(kg) × Fine Purity / 100"
+                  hint={
+                    item.isFine9950
+                      ? 'Fine / 0.9950'
+                      : 'Weight(kg) × Fine Purity / 100'
+                  }
                   highlight
                 />
                 <Input
@@ -443,13 +441,11 @@ export default function PurchaseItemForm({
                   step="any"
                   value={item.rate ?? ''}
                   onChange={handleInput('rate')}
-                  required
                   error={errors[`${prefix}.rate`]}
                 />
               </>
             )}
 
-            {/* -------- STONE / DIAMOND -------- */}
             {metal === METAL_TYPES.STONE && (
               <>
                 <Input
@@ -469,7 +465,6 @@ export default function PurchaseItemForm({
                   step="any"
                   value={item.rate ?? ''}
                   onChange={handleInput('rate')}
-                  required
                   error={errors[`${prefix}.rate`]}
                 />
               </>
@@ -525,6 +520,7 @@ export default function PurchaseItemForm({
               value={item.itemLocation || ''}
               onChange={handleInput('itemLocation')}
               placeholder="Tray / Counter / Safe"
+              className={isEditor ? styles.span2 : undefined}
             />
           </div>
         </div>

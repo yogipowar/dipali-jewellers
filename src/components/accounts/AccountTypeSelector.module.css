@@ -1,21 +1,31 @@
 .selector {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.selectorCompact {
+  grid-template-columns: 1fr;
 }
 
 .option {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  align-items: center;
+  min-width: 0;
+  padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   text-align: left;
   transition: border-color var(--transition-fast), background-color var(--transition-fast),
     box-shadow var(--transition-fast);
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
 }
 
 .option:hover {
@@ -30,8 +40,9 @@
 }
 
 .icon {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
   border-radius: var(--radius-sm);
   background: var(--color-background);
   color: var(--color-text-secondary);
@@ -49,16 +60,6 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-primary);
+  white-space: nowrap;
 }
 
-.description {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
-@media (max-width: 768px) {
-  .selector {
-    grid-template-columns: 1fr;
-  }
-}
