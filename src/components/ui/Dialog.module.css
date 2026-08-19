@@ -32,6 +32,11 @@
   max-width: 720px;
 }
 
+.xl {
+  max-width: min(1100px, 96vw);
+  max-height: min(92vh, 900px);
+}
+
 .header {
   display: flex;
   align-items: flex-start;

@@ -1,10 +1,16 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronDown, ImagePlus, Trash2, X } from 'lucide-react';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
+import LessWeightEntryDialog from './drawers/LessWeightEntryDialog';
 import {
   FINE_9950,
+  ITEM_LOCATION_OPTIONS,
+  LABOUR_MODES,
+  LABOUR_MODE_OPTIONS,
+  LESS_WEIGHT_TYPE_LABELS,
+  LESS_WEIGHT_TYPE_OPTIONS,
   METAL_TYPE_LABELS,
   METAL_TYPE_OPTIONS,
   METAL_TYPES,
@@ -12,7 +18,20 @@ import {
   getStampOptionsForMetal,
 } from '../../constants/purchaseConstants';
 import { recalculatePurchaseItem } from '../../utils/purchaseCalculations';
+import { formatCurrency } from '../../utils/formatters';
 import styles from './PurchaseItemForm.module.css';
+
+function labourInputLabel(mode) {
+  if (mode === LABOUR_MODES.PER_GRAM) return 'Labour (₹/g)';
+  if (mode === LABOUR_MODES.PERCENT) return 'Labour (%)';
+  return 'Labour (₹)';
+}
+
+function labourHint(mode) {
+  if (mode === LABOUR_MODES.PER_GRAM) return 'Gross wt (g) × ₹/g';
+  if (mode === LABOUR_MODES.PERCENT) return '% of metal amount';
+  return 'Flat amount per item';
+}
 
 function ComputedField({ label, value, hint, highlight = false }) {
   return (
@@ -54,6 +73,11 @@ export default function PurchaseItemForm({
   const stampOptions = getStampOptionsForMetal(metal);
   const isEditor = variant === 'editor';
   const showBody = isEditor || expanded;
+  const [lessTypeDraft, setLessTypeDraft] = useState('');
+  const [lessDialogOpen, setLessDialogOpen] = useState(false);
+  const [editingLessId, setEditingLessId] = useState(null);
+
+  const lessEntries = calculated.lessWeightEntries || [];
 
   const updateField = (field, value) => {
     let next = { ...item, [field]: value };
@@ -64,6 +88,7 @@ export default function PurchaseItemForm({
       if (value === METAL_TYPES.SILVER) {
         next.grossWeight = '';
         next.lessWeight = '';
+        next.lessWeightEntries = [];
       }
       if (value === METAL_TYPES.GOLD) {
         next.weightKg = '';
@@ -73,10 +98,55 @@ export default function PurchaseItemForm({
         next.wastagePercent = '';
         next.wastageGram = '';
         next.weightKg = '';
+        next.lessWeightEntries = [];
       }
     }
 
     onChange(recalculatePurchaseItem(next));
+  };
+
+  const openLessWeightDialog = (type) => {
+    if (!type) return;
+    setLessTypeDraft(type);
+    setEditingLessId(null);
+    setLessDialogOpen(true);
+  };
+
+  const handleLessTypeChange = (event) => {
+    const type = event.target.value;
+    openLessWeightDialog(type);
+  };
+
+  const handleSaveLessEntry = (entry) => {
+    const entries = [...(item.lessWeightEntries || [])];
+    const idx = entries.findIndex((row) => row.id === entry.id);
+    if (idx >= 0) entries[idx] = entry;
+    else entries.push(entry);
+
+    onChange(
+      recalculatePurchaseItem({
+        ...item,
+        lessWeightEntries: entries,
+      })
+    );
+    setLessDialogOpen(false);
+    setLessTypeDraft('');
+    setEditingLessId(null);
+  };
+
+  const handleEditLessEntry = (entry) => {
+    setLessTypeDraft(entry.lessType);
+    setEditingLessId(entry.id);
+    setLessDialogOpen(true);
+  };
+
+  const handleRemoveLessEntry = (entryId) => {
+    onChange(
+      recalculatePurchaseItem({
+        ...item,
+        lessWeightEntries: (item.lessWeightEntries || []).filter((row) => row.id !== entryId),
+      })
+    );
   };
 
   const handleInput = (field) => (event) => {
@@ -272,17 +342,71 @@ export default function PurchaseItemForm({
                   required
                   error={errors[`${prefix}.grossWeight`]}
                 />
-                <Input
+                <Select
+                  label="Less Weight Type"
+                  name={`${prefix}.lessWeightType`}
+                  options={LESS_WEIGHT_TYPE_OPTIONS}
+                  value=""
+                  onChange={handleLessTypeChange}
+                  placeholder="Select type to add…"
+                />
+                <ComputedField
                   label="Less Weight (g)"
-                  name={`${prefix}.lessWeight`}
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={item.lessWeight ?? ''}
-                  onChange={handleInput('lessWeight')}
-                  error={errors[`${prefix}.lessWeight`]}
+                  value={Number(calculated.lessWeight || 0).toFixed(3)}
+                  hint="Sum of less entries"
                 />
                 <ComputedField label="Net Weight (g)" value={calculated.netWeight.toFixed(3)} />
+                {lessEntries.length > 0 && (
+                  <div className={`${styles.lessTableWrap} ${styles.spanFull}`}>
+                    <table className={styles.lessTable}>
+                      <thead>
+                        <tr>
+                          <th>Type</th>
+                          <th>Details</th>
+                          <th>Ct / Wt</th>
+                          <th>Less (g)</th>
+                          <th>Value</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lessEntries.map((row) => (
+                          <tr key={row.id}>
+                            <td>{LESS_WEIGHT_TYPE_LABELS[row.lessType] || row.stoneType}</td>
+                            <td>
+                              {[row.shapeCut, row.color, row.clarity, row.lotNumber]
+                                .filter(Boolean)
+                                .join(' · ') || '—'}
+                            </td>
+                            <td>
+                              {row.lessType === 'black_beads'
+                                ? `${Number(row.weightGrams || 0).toFixed(3)} g`
+                                : `${Number(row.caratWeight || 0).toFixed(3)} ct`}
+                            </td>
+                            <td>{Number(row.weightGrams || row.stoneWtGrams || 0).toFixed(3)}</td>
+                            <td>{formatCurrency(row.totalStoneValue)}</td>
+                            <td className={styles.lessActions}>
+                              <button
+                                type="button"
+                                onClick={() => handleEditLessEntry(row)}
+                                title="Edit"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveLessEntry(row.id)}
+                                title="Remove"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 <Input
                   label="Touch"
                   name={`${prefix}.touch`}
@@ -294,25 +418,28 @@ export default function PurchaseItemForm({
                   required
                   error={errors[`${prefix}.touch`]}
                 />
-                <div className={styles.wastageMode} role="group" aria-label="Wastage mode">
-                  <button
-                    type="button"
-                    className={`${styles.modeBtn} ${
-                      item.wastageMode === WASTAGE_MODES.PERCENT ? styles.modeBtnActive : ''
-                    }`}
-                    onClick={() => updateField('wastageMode', WASTAGE_MODES.PERCENT)}
-                  >
-                    %
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.modeBtn} ${
-                      item.wastageMode === WASTAGE_MODES.GRAM ? styles.modeBtnActive : ''
-                    }`}
-                    onClick={() => updateField('wastageMode', WASTAGE_MODES.GRAM)}
-                  >
-                    g
-                  </button>
+                <div className={styles.modeField}>
+                  <span className={styles.modeFieldLabel}>Wastage</span>
+                  <div className={styles.wastageMode} role="group" aria-label="Wastage mode">
+                    <button
+                      type="button"
+                      className={`${styles.modeBtn} ${
+                        item.wastageMode === WASTAGE_MODES.PERCENT ? styles.modeBtnActive : ''
+                      }`}
+                      onClick={() => updateField('wastageMode', WASTAGE_MODES.PERCENT)}
+                    >
+                      %
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.modeBtn} ${
+                        item.wastageMode === WASTAGE_MODES.GRAM ? styles.modeBtnActive : ''
+                      }`}
+                      onClick={() => updateField('wastageMode', WASTAGE_MODES.GRAM)}
+                    >
+                      g
+                    </button>
+                  </div>
                 </div>
                 {item.wastageMode === WASTAGE_MODES.GRAM ? (
                   <Input
@@ -470,14 +597,41 @@ export default function PurchaseItemForm({
               </>
             )}
 
+            <div className={styles.modeField}>
+              <span className={styles.modeFieldLabel}>Labour Mode</span>
+              <div className={styles.wastageMode} role="group" aria-label="Labour charge mode">
+                {LABOUR_MODE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    title={option.title}
+                    className={`${styles.modeBtn} ${
+                      (item.labourMode || LABOUR_MODES.PER_ITEM) === option.value
+                        ? styles.modeBtnActive
+                        : ''
+                    }`}
+                    onClick={() => updateField('labourMode', option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <Input
-              label="Labour Charge"
+              label={labourInputLabel(item.labourMode || LABOUR_MODES.PER_ITEM)}
               name={`${prefix}.labourCharge`}
               type="number"
               min="0"
               step="any"
               value={item.labourCharge ?? ''}
               onChange={handleInput('labourCharge')}
+            />
+            <ComputedField
+              label="Labour Amount"
+              value={`₹ ${(calculated.labourAmount || 0).toLocaleString('en-IN', {
+                maximumFractionDigits: 2,
+              })}`}
+              hint={labourHint(item.labourMode || LABOUR_MODES.PER_ITEM)}
             />
             {metal !== METAL_TYPES.STONE && (
               <Input
@@ -500,7 +654,7 @@ export default function PurchaseItemForm({
                   ? '(Weight kg × Rate) + Labour + Hallmark'
                   : metal === METAL_TYPES.STONE
                     ? '(Pcs × Rate) + Labour'
-                    : '(Fine × Rate) + Labour + Hallmark'
+                    : '(Fine × Rate) + Labour + Hallmark + Stone value'
               }
               highlight
             />
@@ -514,17 +668,34 @@ export default function PurchaseItemForm({
                 error={errors[`${prefix}.huidNumber`]}
               />
             )}
-            <Input
+            <Select
               label="Item Location"
               name={`${prefix}.itemLocation`}
+              options={ITEM_LOCATION_OPTIONS}
               value={item.itemLocation || ''}
               onChange={handleInput('itemLocation')}
-              placeholder="Tray / Counter / Safe"
-              className={isEditor ? styles.span2 : undefined}
+              placeholder="Select location"
             />
           </div>
         </div>
       )}
+
+      <LessWeightEntryDialog
+        isOpen={lessDialogOpen}
+        lessType={lessTypeDraft}
+        jewelleryGrossWeight={item.grossWeight || ''}
+        initialEntry={
+          editingLessId
+            ? lessEntries.find((row) => row.id === editingLessId) || null
+            : null
+        }
+        onClose={() => {
+          setLessDialogOpen(false);
+          setLessTypeDraft('');
+          setEditingLessId(null);
+        }}
+        onSave={handleSaveLessEntry}
+      />
     </div>
   );
 }

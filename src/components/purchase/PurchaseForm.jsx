@@ -65,6 +65,7 @@ export default function PurchaseForm({
   const [errors, setErrors] = useState({});
   const [draftErrors, setDraftErrors] = useState({});
   const [activeDrawer, setActiveDrawer] = useState(null);
+  const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
 
   useEffect(() => {
     if (initialData) {
@@ -157,12 +158,21 @@ export default function PurchaseForm({
     setEditingItemId(null);
     setDraftErrors({});
     setErrors((prev) => ({ ...prev, items: undefined }));
+    setIsItemDialogOpen(false);
+  };
+
+  const openAddItemDialog = () => {
+    setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+    setEditingItemId(null);
+    setDraftErrors({});
+    setIsItemDialogOpen(true);
   };
 
   const handleSelectItem = (item) => {
     setDraftItem(recalculatePurchaseItem({ ...item }));
     setEditingItemId(item.id);
     setDraftErrors({});
+    setIsItemDialogOpen(true);
   };
 
   const handleDeleteItem = (itemId) => {
@@ -175,10 +185,18 @@ export default function PurchaseForm({
     if (editingItemId === itemId) {
       setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
       setEditingItemId(null);
+      setIsItemDialogOpen(false);
     }
   };
 
   const handleClearDraft = () => {
+    setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
+    setEditingItemId(null);
+    setDraftErrors({});
+  };
+
+  const closeItemDialog = () => {
+    setIsItemDialogOpen(false);
     setDraftItem(recalculatePurchaseItem(createEmptyPurchaseItem()));
     setEditingItemId(null);
     setDraftErrors({});
@@ -284,36 +302,13 @@ export default function PurchaseForm({
         )}
       </section>
 
-      <section className={`${styles.panel} ${styles.entryPanel}`}>
-        <div className={styles.panelTitle}>
-          {editingItemId ? 'Edit Purchase Item' : 'Add Purchase Item'}
-        </div>
-        <PurchaseItemForm
-          index={0}
-          item={draftItem}
-          variant="editor"
-          onChange={setDraftItem}
-          errors={Object.fromEntries(
-            Object.entries(draftErrors).map(([key, value]) => [
-              key.replace(/^draft\./, 'items.0.'),
-              value,
-            ])
-          )}
-        />
-        <div className={styles.itemActions}>
-          {editingItemId && (
-            <Button type="button" variant="secondary" size="sm" onClick={handleClearDraft}>
-              Clear
-            </Button>
-          )}
-          <Button type="button" size="sm" onClick={handleAddOrUpdateItem}>
-            {editingItemId ? 'Update Item' : 'Save Item'}
+      <section className={styles.panel}>
+        <div className={styles.itemsHeader}>
+          <div className={styles.panelTitle}>Purchase Items</div>
+          <Button type="button" size="sm" onClick={openAddItemDialog}>
+            Add Purchase Item
           </Button>
         </div>
-      </section>
-
-      <section className={styles.panel}>
-        <div className={styles.panelTitle}>Submitted Items</div>
         {errors.items && <p className={styles.itemsError}>{errors.items}</p>}
         <PurchaseItemsGrid
           items={formData.items}
@@ -342,6 +337,41 @@ export default function PurchaseForm({
               : 'Save Purchase'}
         </Button>
       </div>
+
+      <Dialog
+        isOpen={isItemDialogOpen}
+        onClose={closeItemDialog}
+        title={editingItemId ? 'Edit Purchase Item' : 'Add Purchase Item'}
+        size="xl"
+      >
+        <div className={styles.itemDialogBody}>
+          <PurchaseItemForm
+            index={0}
+            item={draftItem}
+            variant="editor"
+            onChange={setDraftItem}
+            errors={Object.fromEntries(
+              Object.entries(draftErrors).map(([key, value]) => [
+                key.replace(/^draft\./, 'items.0.'),
+                value,
+              ])
+            )}
+          />
+          <div className={styles.itemActions}>
+            <Button type="button" variant="secondary" size="sm" onClick={closeItemDialog}>
+              Cancel
+            </Button>
+            {editingItemId && (
+              <Button type="button" variant="secondary" size="sm" onClick={handleClearDraft}>
+                Clear
+              </Button>
+            )}
+            <Button type="button" size="sm" onClick={handleAddOrUpdateItem}>
+              {editingItemId ? 'Update Item' : 'Save Item'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       <Dialog
         isOpen={Boolean(activeDrawer)}

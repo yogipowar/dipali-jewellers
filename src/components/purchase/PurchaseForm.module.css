@@ -20,6 +20,24 @@
   margin-bottom: var(--space-2);
 }
 
+.itemsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.itemsHeader .panelTitle {
+  margin-bottom: 0;
+}
+
+.itemDialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .headerGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

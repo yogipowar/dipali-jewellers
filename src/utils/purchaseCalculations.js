@@ -1,5 +1,9 @@
 import {
+  CARAT_TO_GRAM,
+  LABOUR_MODES,
+  LESS_WEIGHT_TYPES,
   METAL_TYPES,
+  STONE_RATE_MODES,
   TIK_9950_FACTOR,
   WASTAGE_MODES,
 } from '../constants/purchaseConstants';
@@ -9,8 +13,87 @@ function toNumber(value) {
   return Number.isFinite(num) ? num : 0;
 }
 
+function round(value, decimals = 2) {
+  const factor = 10 ** decimals;
+  return Math.round((toNumber(value) + Number.EPSILON) * factor) / factor;
+}
+
 export function calculateNetWeight(grossWeight, lessWeight) {
   return Math.max(toNumber(grossWeight) - toNumber(lessWeight), 0);
+}
+
+/** Carat → grams (1 ct = 0.2 g) */
+export function caratToGrams(caratWeight) {
+  return toNumber(caratWeight) * CARAT_TO_GRAM;
+}
+
+export function calculateStoneTotalValue(entry) {
+  const rate = toNumber(entry.purchaseRate);
+  const discount = toNumber(entry.discountPercent);
+  const carat = toNumber(entry.caratWeight);
+  const pcs = toNumber(entry.pcs) || 1;
+  const mode = entry.rateMode || STONE_RATE_MODES.PER_CARAT;
+
+  let base = 0;
+  if (mode === STONE_RATE_MODES.PER_CARAT) base = carat * rate;
+  else if (mode === STONE_RATE_MODES.PER_PCS) base = pcs * rate;
+  else base = rate;
+
+  return Math.max(base * (1 - discount / 100), 0);
+}
+
+export function recalculateLessWeightEntry(entry, jewelleryGrossWeight = '') {
+  const lessType = entry.lessType || LESS_WEIGHT_TYPES.DIAMOND;
+  const gross = toNumber(
+    entry.jewelleryGrossWeight !== '' && entry.jewelleryGrossWeight != null
+      ? entry.jewelleryGrossWeight
+      : jewelleryGrossWeight
+  );
+
+  if (lessType === LESS_WEIGHT_TYPES.BLACK_BEADS) {
+    const weightGrams = toNumber(entry.weightGrams || entry.caratWeight);
+    const rate = toNumber(entry.purchaseRate);
+    const pcs = toNumber(entry.pcs) || 1;
+    const totalStoneValue =
+      entry.rateMode === STONE_RATE_MODES.FLAT ? rate : rate * pcs;
+    return {
+      ...entry,
+      lessType,
+      rateMode: entry.rateMode || STONE_RATE_MODES.PER_PCS,
+      stoneWtGrams: round(weightGrams, 3),
+      weightGrams: round(weightGrams, 3),
+      totalStoneValue: round(totalStoneValue, 2),
+      netGoldWeight: round(Math.max(gross - weightGrams, 0), 3),
+      jewelleryGrossWeight:
+        entry.jewelleryGrossWeight !== '' && entry.jewelleryGrossWeight != null
+          ? entry.jewelleryGrossWeight
+          : jewelleryGrossWeight,
+    };
+  }
+
+  const stoneWtGrams = caratToGrams(entry.caratWeight);
+  const totalStoneValue = calculateStoneTotalValue(entry);
+
+  return {
+    ...entry,
+    lessType,
+    stoneWtGrams: round(stoneWtGrams, 3),
+    weightGrams: round(stoneWtGrams, 3),
+    totalStoneValue: round(totalStoneValue, 2),
+    netGoldWeight: round(Math.max(gross - stoneWtGrams, 0), 3),
+    jewelleryGrossWeight:
+      entry.jewelleryGrossWeight !== '' && entry.jewelleryGrossWeight != null
+        ? entry.jewelleryGrossWeight
+        : jewelleryGrossWeight,
+  };
+}
+
+export function sumLessWeightGrams(entries = []) {
+  return (entries || []).reduce((sum, row) => sum + toNumber(row.weightGrams || row.stoneWtGrams), 0);
+}
+
+export function sumLessWeightStoneValue(entries = []) {
+  return (entries || []).reduce((sum, row) => sum + toNumber(row.totalStoneValue), 0);
 }
 
 export function resolveWastagePercent(item) {
@@ -68,60 +151,107 @@ export function calculateFine(item) {
   return calculateGoldFine(item);
 }
 
-export function calculateItemTotalAmount(item, fine = calculateFine(item)) {
+/** Metal value before labour / hallmark */
+export function calculateMetalBaseAmount(item, fine = calculateFine(item)) {
   const metal = item.metalType || METAL_TYPES.GOLD;
-  const labour = toNumber(item.labourCharge);
-  const hallmark = toNumber(item.hallmarkCharge);
   const rate = toNumber(item.rate);
 
   if (metal === METAL_TYPES.SILVER) {
-    // Rate is per kg on defined silver weight
-    return toNumber(item.weightKg) * rate + labour + hallmark;
+    return toNumber(item.weightKg) * rate;
   }
-
   if (metal === METAL_TYPES.STONE) {
-    // Rate × pieces (or carat stored in grossWeight if provided)
     const qty = toNumber(item.pcs) || toNumber(item.grossWeight) || 0;
-    return qty * rate + labour + hallmark;
+    return qty * rate;
   }
+  return fine * rate;
+}
 
-  // Gold: Fine × Rate + charges
-  return fine * rate + labour + hallmark;
+/** Gross weight in grams used for labour per-gram mode */
+export function resolveLabourGrossGrams(item) {
+  const metal = item.metalType || METAL_TYPES.GOLD;
+  if (metal === METAL_TYPES.SILVER) {
+    return toNumber(item.weightKg) * 1000;
+  }
+  return toNumber(item.grossWeight);
+}
+
+/**
+ * Labour modes:
+ * 1) per_gram  → gross weight (g) × ₹/g
+ * 2) percent   → metal amount × %
+ * 3) per_item  → flat ₹ for the item
+ */
+export function calculateLabourAmount(item, metalBase = calculateMetalBaseAmount(item)) {
+  const value = toNumber(item.labourCharge);
+  const mode = item.labourMode || LABOUR_MODES.PER_ITEM;
+
+  if (mode === LABOUR_MODES.PER_GRAM) {
+    return resolveLabourGrossGrams(item) * value;
+  }
+  if (mode === LABOUR_MODES.PERCENT) {
+    return (metalBase * value) / 100;
+  }
+  return value;
+}
+
+export function calculateItemTotalAmount(item, fine = calculateFine(item)) {
+  const metalBase = calculateMetalBaseAmount(item, fine);
+  const labour = calculateLabourAmount(item, metalBase);
+  const hallmark = toNumber(item.hallmarkCharge);
+  const stoneValue = sumLessWeightStoneValue(item.lessWeightEntries);
+  return metalBase + labour + hallmark + stoneValue;
 }
 
 export function recalculatePurchaseItem(item) {
   const metal = item.metalType || METAL_TYPES.GOLD;
-  const netWeight = calculateNetWeight(item.grossWeight, item.lessWeight);
-  const wastagePercentResolved = resolveWastagePercent(item);
+  const lessWeightEntries = (item.lessWeightEntries || []).map((entry) =>
+    recalculateLessWeightEntry(entry, item.grossWeight)
+  );
+  const lessFromEntries = sumLessWeightGrams(lessWeightEntries);
+  const lessWeight =
+    lessWeightEntries.length > 0 ? lessFromEntries : toNumber(item.lessWeight);
+  const itemWithLess = { ...item, lessWeightEntries, lessWeight };
+
+  const netWeight = calculateNetWeight(itemWithLess.grossWeight, lessWeight);
+  const wastagePercentResolved = resolveWastagePercent(itemWithLess);
 
   let finePurity = 0;
   let touchWastageTotal = 0;
   let fine = 0;
 
   if (metal === METAL_TYPES.GOLD) {
-    finePurity = calculateFinePurity(item);
+    finePurity = calculateFinePurity(itemWithLess);
     touchWastageTotal = finePurity;
-    fine = calculateGoldFine(item);
+    fine = calculateGoldFine(itemWithLess);
   } else if (metal === METAL_TYPES.SILVER) {
     finePurity = toNumber(item.touch) + toNumber(item.wastagePercent);
     touchWastageTotal = finePurity;
-    fine = calculateSilverFine(item);
+    fine = calculateSilverFine(itemWithLess);
   } else {
     finePurity = 0;
     touchWastageTotal = 0;
     fine = 0;
   }
 
-  const totalAmount = calculateItemTotalAmount({ ...item, metalType: metal }, fine);
+  const metalBase = calculateMetalBaseAmount({ ...itemWithLess, metalType: metal }, fine);
+  const labourAmount = calculateLabourAmount({ ...itemWithLess, metalType: metal }, metalBase);
+  const stoneValue = sumLessWeightStoneValue(lessWeightEntries);
+  const totalAmount =
+    metalBase + labourAmount + toNumber(item.hallmarkCharge) + stoneValue;
 
   return {
-    ...item,
+    ...itemWithLess,
     metalType: metal,
+    labourMode: item.labourMode || LABOUR_MODES.PER_ITEM,
+    lessWeight: round(lessWeight, 3),
+    lessWeightEntries,
+    stoneValue: round(stoneValue, 2),
     netWeight: round(netWeight, 3),
     finePurity: round(finePurity, 3),
     touchWastageTotal: round(touchWastageTotal, 3),
     wastagePercentResolved: round(wastagePercentResolved, 3),
     fine: round(fine, 3),
+    labourAmount: round(labourAmount, 2),
     totalAmount: round(totalAmount, 2),
   };
 }
@@ -281,11 +411,6 @@ export function withPurchaseTotals(purchase) {
     paymentTotal: balances.paymentTotal,
   };
   return next;
-}
-
-function round(value, decimals = 2) {
-  const factor = 10 ** decimals;
-  return Math.round((toNumber(value) + Number.EPSILON) * factor) / factor;
 }
 
 export function validatePurchaseItem(item, prefix = 'draft') {

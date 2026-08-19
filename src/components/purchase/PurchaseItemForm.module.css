@@ -97,15 +97,21 @@
 
 .editorGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-  gap: 6px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
   align-items: end;
+}
+
+.editorGrid :global([class*='field']) {
+  gap: 4px;
+  min-width: 0;
 }
 
 .editorGrid :global(label) {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
+  margin: 0;
 }
 
 .editorGrid :global(input),
@@ -136,6 +142,60 @@
   grid-column: span 2;
 }
 
+.spanFull {
+  grid-column: 1 / -1;
+}
+
+.lessTableWrap {
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.lessTable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+
+.lessTable th,
+.lessTable td {
+  padding: 6px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.lessTable th {
+  background: var(--color-surface-hover);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+}
+
+.lessActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.lessActions button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.lessActions button:hover {
+  color: var(--color-primary-dark);
+}
+
 .sectionLabel {
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -148,6 +208,11 @@
 .computed {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.editorGrid .computed {
   gap: 4px;
 }
 
@@ -220,34 +285,46 @@
 
 .wastageMode {
   display: inline-flex;
+  width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--color-surface);
-  margin-top: 1.55rem;
+}
+
+.modeField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.modeFieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text-primary);
 }
 
 .editorGrid .wastageMode {
   margin-top: 0;
   height: 32px;
-  width: 100%;
 }
 
 .modeBtn {
-  min-width: 56px;
+  flex: 1;
+  min-width: 0;
   height: 40px;
-  padding: 0 var(--space-3);
+  padding: 0 6px;
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .editorGrid .modeBtn {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  font-size: 12px;
-  padding: 0 6px;
+  height: 100%;
+  font-size: 11px;
+  padding: 0 4px;
 }
 
 .modeBtnActive {

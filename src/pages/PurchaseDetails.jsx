@@ -171,7 +171,30 @@ export default function PurchaseDetails() {
                 </>
               )}
               <DetailItem label="Rate" value={formatCurrency(item.rate)} />
-              <DetailItem label="Labour Charge" value={formatCurrency(item.labourCharge)} />
+              <DetailItem
+                label="Labour Mode"
+                value={
+                  item.labourMode === 'per_gram'
+                    ? 'Gross wt × ₹/g'
+                    : item.labourMode === 'percent'
+                      ? '% of amount'
+                      : 'Per item'
+                }
+              />
+              <DetailItem
+                label="Labour Input"
+                value={
+                  item.labourMode === 'percent'
+                    ? `${item.labourCharge || 0} %`
+                    : item.labourMode === 'per_gram'
+                      ? `₹ ${item.labourCharge || 0} /g`
+                      : formatCurrency(item.labourCharge)
+                }
+              />
+              <DetailItem
+                label="Labour Amount"
+                value={formatCurrency(item.labourAmount ?? item.labourCharge)}
+              />
               <DetailItem label="Hallmark Charge" value={formatCurrency(item.hallmarkCharge)} />
               <DetailItem label="Total Amount" value={formatCurrency(item.totalAmount)} />
               <DetailItem label="HUID Number" value={item.huidNumber} />
